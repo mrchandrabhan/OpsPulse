@@ -2,131 +2,292 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OpsPulse · Dashboard</title>
+<title>OpsPulse · Infrastructure dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#0f1419; --panel:#171e26; --panel2:#1d2630; --line:#26313d; --text:#e6edf3; --muted:#8b98a5; --up:#3fb950; --down:#f85149; --warn:#d29922; --accent:#58a6ff; }
+  :root {
+    --bg:#0b0f14; --panel:#121820; --panel2:#18202b; --raise:#1e2834; --line:#232d3a; --line2:#2d3948;
+    --text:#e8edf2; --muted:#8a97a6; --dim:#5d6a79;
+    --up:#2fbf71; --down:#f0524a; --warn:#e0a526; --accent:#4c8dff; --accent2:#7aa9ff;
+  }
   * { box-sizing:border-box; min-width:0; }
-  body { margin:0; font:14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--text); }
-  header { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; padding:14px 28px; border-bottom:1px solid var(--line); }
-  header h1 { font-size:18px; margin:0; } header h1 span { color:var(--accent); }
-  header nav { display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
-  header nav a { color:var(--muted); text-decoration:none; } header nav a:hover { color:var(--text); }
-  .banner { background:rgba(88,166,255,.1); border-bottom:1px solid rgba(88,166,255,.3); color:#b6d7ff; padding:8px 28px; font-size:13px; }
-  main { max-width:1200px; margin:0 auto; padding:24px 28px; }
-  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:14px; margin-bottom:24px; }
-  .kpi { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:16px; }
-  .kpi .label { color:var(--muted); font-size:12px; }
-  .kpi .value { font-size:28px; font-weight:600; font-variant-numeric:tabular-nums; }
-  section { background:var(--panel); border:1px solid var(--line); border-radius:8px; margin-bottom:20px; }
-  .sec-head { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 16px; border-bottom:1px solid var(--line); }
-  .sec-head h2 { font-size:14px; margin:0; }
+  html { color-scheme:dark; }
+  body { margin:0; font:14px/1.5 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--text); -webkit-font-smoothing:antialiased; }
+  .mono { font-family:"JetBrains Mono", ui-monospace, monospace; font-size:12.5px; }
+  a { color:inherit; }
+
+  /* top bar */
+  .top { position:sticky; top:0; z-index:5; background:rgba(11,15,20,.88); backdrop-filter:blur(10px); border-bottom:1px solid var(--line); }
+  .top-in { max-width:1280px; margin:0 auto; padding:12px 24px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:700; font-size:17px; letter-spacing:-.01em; text-decoration:none; }
+  .brand svg { width:28px; height:28px; }
+  .env { font-size:12px; font-weight:600; color:var(--accent2); background:rgba(76,141,255,.12); border:1px solid rgba(76,141,255,.3); padding:2px 9px; border-radius:999px; }
+  .top nav { margin-left:auto; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .top nav a { color:var(--muted); text-decoration:none; padding:6px 10px; border-radius:6px; font-weight:500; }
+  .top nav a:hover { color:var(--text); background:var(--panel2); }
+  .demo { max-width:1280px; margin:14px auto 0; padding:0 24px; }
+  .demo div { display:flex; gap:10px; align-items:center; font-size:13px; color:#c3d6f5; background:linear-gradient(90deg, rgba(76,141,255,.14), rgba(76,141,255,.04)); border:1px solid rgba(76,141,255,.25); border-radius:10px; padding:9px 14px; }
+
+  main { max-width:1280px; margin:0 auto; padding:20px 24px 40px; }
+
+  /* status hero */
+  .hero { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,2fr); gap:16px; margin-bottom:16px; }
+  .status { position:relative; overflow:hidden; border-radius:14px; padding:22px; border:1px solid var(--line); background:var(--panel); display:flex; flex-direction:column; justify-content:space-between; gap:18px; }
+  .status::before { content:""; position:absolute; inset:0; background:radial-gradient(120% 140% at 0% 0%, var(--glow, rgba(47,191,113,.22)), transparent 60%); pointer-events:none; }
+  .status.bad { --glow:rgba(240,82,74,.25); }
+  .status h1 { margin:0; font-size:24px; line-height:1.15; letter-spacing:-.02em; position:relative; }
+  .status p { margin:6px 0 0; color:var(--muted); position:relative; }
+  .status .row { display:flex; align-items:center; gap:12px; position:relative; }
+  .big-dot { width:14px; height:14px; border-radius:50%; background:var(--up); box-shadow:0 0 0 0 rgba(47,191,113,.6); animation:pulse 2s infinite; flex:none; }
+  .bad .big-dot { background:var(--down); box-shadow:0 0 0 0 rgba(240,82,74,.6); animation-name:pulse-bad; }
+  @keyframes pulse { 70% { box-shadow:0 0 0 10px rgba(47,191,113,0); } 100% { box-shadow:0 0 0 0 rgba(47,191,113,0); } }
+  @keyframes pulse-bad { 70% { box-shadow:0 0 0 10px rgba(240,82,74,0); } 100% { box-shadow:0 0 0 0 rgba(240,82,74,0); } }
+  .kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+  .kpi { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px; display:flex; flex-direction:column; gap:6px; }
+  .kpi .lbl { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:12.5px; font-weight:500; }
+  .kpi .lbl svg { width:16px; height:16px; color:var(--dim); }
+  .kpi .val { font-size:30px; font-weight:700; letter-spacing:-.02em; font-variant-numeric:tabular-nums; line-height:1.1; }
+  .kpi .sub { color:var(--dim); font-size:12px; }
+  .kpi.alert .val { color:var(--down); }
+  .bar { height:5px; border-radius:3px; background:var(--raise); overflow:hidden; }
+  .bar i { display:block; height:100%; background:var(--up); border-radius:3px; transition:width .4s; }
+
+  /* panels */
+  .grid2 { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:16px; margin-bottom:16px; align-items:start; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+  .ph { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; padding:14px 16px; border-bottom:1px solid var(--line); }
+  .ph h2 { margin:0; font-size:15px; font-weight:600; display:flex; align-items:center; gap:8px; }
+  .count { font-size:12px; color:var(--muted); background:var(--panel2); border:1px solid var(--line); padding:0 8px; border-radius:999px; font-weight:500; }
   .tools { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+
+  /* services */
+  .svc { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1.5fr) auto; gap:16px; align-items:center; padding:14px 16px; border-bottom:1px solid var(--line); }
+  .svc:last-child { border-bottom:none; }
+  .svc:hover { background:rgba(255,255,255,.015); }
+  .svc-name { display:flex; align-items:center; gap:10px; font-weight:600; }
+  .dot { width:9px; height:9px; border-radius:50%; flex:none; background:var(--warn); }
+  .dot.up { background:var(--up); box-shadow:0 0 0 3px rgba(47,191,113,.15); }
+  .dot.down { background:var(--down); box-shadow:0 0 0 3px rgba(240,82,74,.18); }
+  .svc-url { color:var(--dim); margin:2px 0 0 19px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .strip { display:flex; gap:2px; height:26px; align-items:stretch; }
+  .strip span { flex:1; border-radius:2px; background:var(--raise); }
+  .strip span.ok { background:var(--up); opacity:.85; }
+  .strip span.ko { background:var(--down); }
+  .strip span:hover { opacity:1; transform:scaleY(1.12); }
+  .meta { display:flex; justify-content:space-between; gap:8px; margin-top:6px; color:var(--dim); font-size:12px; font-variant-numeric:tabular-nums; }
+  .meta b { color:var(--text); font-weight:600; }
+  .acts { display:flex; gap:6px; }
+
+  /* incidents */
+  .feed { list-style:none; margin:0; padding:6px 0; max-height:520px; overflow:auto; }
+  .feed li { display:grid; grid-template-columns:auto minmax(0,1fr); gap:12px; padding:12px 16px; position:relative; }
+  .feed li + li { border-top:1px solid var(--line); }
+  .ic { width:30px; height:30px; border-radius:8px; display:grid; place-items:center; }
+  .ic svg { width:16px; height:16px; }
+  .ic.open { background:rgba(240,82,74,.14); color:var(--down); }
+  .ic.acked { background:rgba(224,165,38,.14); color:var(--warn); }
+  .ic.resolved { background:rgba(47,191,113,.14); color:var(--up); }
+  .feed .t { font-weight:600; }
+  .feed .s { color:var(--muted); font-size:12.5px; display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:2px; }
+  .feed .a { margin-top:8px; }
+
+  /* tags & controls */
+  .tag { display:inline-flex; align-items:center; gap:5px; padding:1px 8px; border-radius:999px; font-size:11.5px; font-weight:600; letter-spacing:.01em; }
+  .tag.up, .tag.active, .tag.resolved { color:#5fd897; background:rgba(47,191,113,.13); }
+  .tag.down, .tag.open { color:#ff8079; background:rgba(240,82,74,.14); }
+  .tag.unknown, .tag.maintenance, .tag.acked { color:#f2c35a; background:rgba(224,165,38,.14); }
+  .tag.retired { color:var(--muted); background:rgba(138,151,166,.14); }
+  button, select, input { font:inherit; color:var(--text); }
+  .btn { display:inline-flex; align-items:center; gap:7px; padding:7px 13px; border-radius:8px; border:1px solid var(--line2); background:var(--panel2); cursor:pointer; font-weight:500; min-height:34px; white-space:nowrap; transition:background .15s, border-color .15s; }
+  .btn:hover { background:var(--raise); border-color:#3a4859; }
+  .btn svg { width:15px; height:15px; }
+  .btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .btn.primary:hover { background:#3d7cf0; }
+  .btn.sm { padding:4px 10px; min-height:30px; font-size:13px; }
+  .btn.ghost { background:transparent; border-color:transparent; color:var(--muted); padding:4px 8px; }
+  .btn.ghost:hover { color:var(--down); background:rgba(240,82,74,.1); }
+  .btn:disabled { opacity:.55; cursor:progress; }
+  .btn:focus-visible, select:focus-visible, input:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .field { background:var(--panel2); border:1px solid var(--line2); border-radius:8px; padding:7px 11px; min-height:34px; }
+  .field::placeholder { color:var(--dim); }
+  .search { position:relative; }
+  .search svg { position:absolute; left:10px; top:50%; width:15px; height:15px; transform:translateY(-50%); color:var(--dim); pointer-events:none; }
+  .search input { padding-left:32px; width:240px; }
+  .chips { display:flex; gap:4px; background:var(--panel2); border:1px solid var(--line2); border-radius:9px; padding:3px; }
+  .chips button { border:0; background:transparent; color:var(--muted); padding:4px 10px; border-radius:6px; cursor:pointer; font-weight:500; font-size:13px; }
+  .chips button[aria-pressed=true] { background:var(--raise); color:var(--text); }
+  .toggle { display:inline-flex; align-items:center; gap:8px; color:var(--muted); font-size:13px; cursor:pointer; user-select:none; }
+  .toggle input { accent-color:var(--accent); width:15px; height:15px; }
+
+  /* assets table */
   .scroll { overflow-x:auto; }
   table { width:100%; border-collapse:collapse; }
-  th, td { text-align:left; padding:8px 16px; border-bottom:1px solid var(--line); white-space:nowrap; }
-  th { color:var(--muted); font-weight:500; font-size:12px; }
-  tr:last-child td { border-bottom:none; }
-  td.num { font-variant-numeric:tabular-nums; text-align:right; }
-  td.url { max-width:280px; overflow:hidden; text-overflow:ellipsis; color:var(--muted); }
-  .pill { padding:2px 8px; border-radius:999px; font-size:12px; font-weight:600; }
-  .up, .active, .resolved { color:var(--up); background:rgba(63,185,80,.12); }
-  .down, .open { color:var(--down); background:rgba(248,81,73,.12); }
-  .unknown, .maintenance, .acked { color:var(--warn); background:rgba(210,153,34,.12); }
-  .retired { color:var(--muted); background:rgba(139,152,165,.12); }
-  button, select, input { font:inherit; color:var(--text); background:var(--panel2); border:1px solid var(--line); border-radius:6px; }
-  button { padding:5px 12px; cursor:pointer; min-height:32px; }
-  button:hover { border-color:var(--accent); }
-  button:disabled { opacity:.5; cursor:wait; }
-  button.primary { background:#1f6feb; border-color:#1f6feb; color:#fff; }
-  button.icon { padding:3px 9px; color:var(--muted); }
-  button.icon:hover { color:var(--down); border-color:var(--down); }
-  button:focus-visible, select:focus-visible, input:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
-  input, select { padding:5px 9px; min-height:32px; }
-  input::placeholder { color:#5c6a77; }
-  form.inline { display:none; gap:8px; flex-wrap:wrap; padding:12px 16px; border-bottom:1px solid var(--line); background:var(--panel2); }
-  form.inline.show { display:flex; }
-  form.inline input { flex:1 1 160px; }
-  .spark { display:block; }
-  .empty { color:var(--muted); padding:14px 16px; }
-  #toast { position:fixed; right:20px; bottom:20px; max-width:360px; padding:10px 14px; border-radius:8px; background:#2d1214; border:1px solid var(--down); color:#ffd7d5; display:none; }
-  #toast.ok { background:#0f2a18; border-color:var(--up); color:#c8f2d2; }
-  footer { color:var(--muted); text-align:center; padding:20px; font-size:12px; }
-  @media (max-width:600px) { header, main, .banner { padding-left:16px; padding-right:16px; } th, td { padding:7px 10px; } }
+  th, td { text-align:left; padding:11px 16px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  th { color:var(--dim); font-weight:600; font-size:11.5px; text-transform:none; background:rgba(255,255,255,.012); }
+  tbody tr:hover { background:rgba(255,255,255,.018); }
+  tbody tr:last-child td { border-bottom:none; }
+  .host { display:flex; align-items:center; gap:10px; font-weight:600; }
+  .ticon { width:30px; height:30px; border-radius:8px; display:grid; place-items:center; background:var(--panel2); border:1px solid var(--line); color:var(--accent2); flex:none; }
+  .ticon svg { width:16px; height:16px; }
+  td .sub { display:block; color:var(--dim); font-size:12px; font-weight:400; }
+  select.st { appearance:none; border:0; border-radius:999px; padding:3px 26px 3px 10px; font-size:12px; font-weight:600; cursor:pointer;
+              background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%238a97a6' stroke-width='3'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+              background-repeat:no-repeat; background-position:right 9px center; }
+  select.st.active { color:#5fd897; background-color:rgba(47,191,113,.13); }
+  select.st.maintenance { color:#f2c35a; background-color:rgba(224,165,38,.14); }
+  select.st.retired { color:var(--muted); background-color:rgba(138,151,166,.14); }
+  select.st option { background:var(--panel2); color:var(--text); }
+  .empty { padding:28px 16px; text-align:center; color:var(--muted); }
+
+  /* dialogs */
+  dialog { border:1px solid var(--line2); border-radius:16px; background:var(--panel); color:var(--text); padding:0; width:min(520px, calc(100vw - 32px)); box-shadow:0 24px 60px rgba(0,0,0,.5); }
+  dialog::backdrop { background:rgba(4,7,10,.65); backdrop-filter:blur(3px); }
+  dialog form { padding:20px; display:grid; gap:14px; }
+  dialog h3 { margin:0; font-size:17px; }
+  dialog p.hint { margin:-6px 0 0; color:var(--muted); font-size:13px; }
+  .fgrid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  label.f { display:grid; gap:6px; font-size:12.5px; color:var(--muted); font-weight:500; }
+  label.f.full { grid-column:1/-1; }
+  .dlg-acts { display:flex; justify-content:flex-end; gap:8px; margin-top:4px; }
+
+  #toast { position:fixed; right:20px; bottom:20px; z-index:20; max-width:380px; display:flex; gap:10px; align-items:flex-start; padding:12px 14px; border-radius:12px; background:var(--panel2); border:1px solid var(--line2); box-shadow:0 12px 30px rgba(0,0,0,.4); transform:translateY(20px); opacity:0; pointer-events:none; transition:all .2s; }
+  #toast.show { transform:none; opacity:1; }
+  #toast .tdot { width:8px; height:8px; border-radius:50%; margin-top:6px; flex:none; background:var(--down); }
+  #toast.ok .tdot { background:var(--up); }
+  footer { max-width:1280px; margin:0 auto; padding:0 24px 30px; color:var(--dim); font-size:12px; display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+
+  @media (max-width:1000px) { .hero, .grid2 { grid-template-columns:minmax(0,1fr); } }
+  @media (max-width:720px) {
+    .kpis { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .svc { grid-template-columns:minmax(0,1fr); gap:10px; }
+    .top-in, main, .demo, footer { padding-left:16px; padding-right:16px; }
+    .top nav a.opt { display:none; }
+    .search input { width:100%; }
+    .fgrid { grid-template-columns:1fr; }
+    th, td { padding:10px 12px; }
+  }
+  @media (prefers-reduced-motion:reduce) { .big-dot { animation:none; } * { transition:none !important; } }
 </style>
 </head>
 <body>
-<header>
-  <h1>Ops<span>Pulse</span></h1>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-server" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></symbol>
+  <symbol id="i-workstation" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/></symbol>
+  <symbol id="i-network" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-2h12v2"/></symbol>
+  <symbol id="i-vm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="m3 7 9 5 9-5M12 12v10"/></symbol>
+  <symbol id="i-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2-6 4 12 2-6h6"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 11A8 8 0 0 0 5.6 6.4L3 9M4 13a8 8 0 0 0 14.4 4.6L21 15"/><path d="M3 4v5h5M21 20v-5h-5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+</svg>
+
+<header class="top"><div class="top-in">
+  <a class="brand" href="/">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#4c8dff"/><path d="M6 17h5l2.5-7 5 13 2.5-6H26" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    OpsPulse
+  </a>
+  <span class="env">{{ env }}</span>
   <nav>
-    <button id="run-all" class="primary" type="button">Run all checks</button>
-    <a href="/docs">API docs</a><a href="/metrics">Metrics</a><a href="/healthz">Health</a>
+    <a class="opt" href="/docs">API docs</a><a class="opt" href="/metrics">Metrics</a><a class="opt" href="https://github.com/mrchandrabhan/OpsPulse">GitHub</a>
+    <button id="run-all" class="btn primary" type="button"><svg><use href="#i-refresh"/></svg>Run all checks</button>
   </nav>
-</header>
-{% if demo %}<div class="banner">Live demo: you can add, edit and delete anything. Data resets when the demo server restarts. Monitoring targets must be public addresses.</div>{% endif %}
+</div></header>
+{% if demo %}<div class="demo"><div><svg width="16" height="16"><use href="#i-eye"/></svg><span><b>Live demo.</b> Add, edit and delete anything. Data resets when the server restarts. Monitoring targets must be public addresses.</span></div></div>{% endif %}
+
 <main>
-  <div class="kpis">
-    <div class="kpi"><div class="label">Assets</div><div class="value" id="k-assets">–</div></div>
-    <div class="kpi"><div class="label">Services up</div><div class="value" id="k-up">–</div></div>
-    <div class="kpi"><div class="label">Open incidents</div><div class="value" id="k-inc">–</div></div>
-    <div class="kpi"><div class="label">Environment</div><div class="value" style="font-size:20px">{{ env }}</div></div>
+  <div class="hero">
+    <div class="status" id="status">
+      <div class="row"><span class="big-dot"></span><h1 id="st-title">Checking systems…</h1></div>
+      <div><p id="st-sub">Loading the latest health checks.</p><p class="mono" id="st-time" style="color:var(--dim);margin-top:10px"></p></div>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><div class="lbl"><svg><use href="#i-pulse"/></svg>Services up</div><div class="val" id="k-up">–</div><div class="bar"><i id="k-up-bar" style="width:0"></i></div></div>
+      <div class="kpi"><div class="lbl"><svg><use href="#i-clock"/></svg>Avg uptime 24h</div><div class="val" id="k-uptime">–</div><div class="sub">across monitored services</div></div>
+      <div class="kpi" id="k-inc-card"><div class="lbl"><svg><use href="#i-alert"/></svg>Open incidents</div><div class="val" id="k-inc">–</div><div class="sub" id="k-inc-sub">&nbsp;</div></div>
+      <div class="kpi"><div class="lbl"><svg><use href="#i-box"/></svg>Assets</div><div class="val" id="k-assets">–</div><div class="sub" id="k-assets-sub">&nbsp;</div></div>
+    </div>
   </div>
 
-  <section>
-    <div class="sec-head"><h2>Service health</h2><div class="tools"><button type="button" data-toggle="svc-form">+ Monitor a URL</button></div></div>
-    <form class="inline" id="svc-form" autocomplete="off">
-      <input id="svc-name" placeholder="Name, e.g. Company website" required maxlength="100">
-      <input id="svc-url" placeholder="https://example.org" required type="url">
-      <button class="primary" type="submit">Add &amp; check</button>
-    </form>
-    <div class="scroll"><table>
-      <thead><tr><th>Service</th><th>URL</th><th>Status</th><th style="text-align:right">Uptime 24h</th><th style="text-align:right">Latency</th><th>Recent checks</th><th>Last checked</th><th></th></tr></thead>
-      <tbody id="svc-body"><tr><td colspan="8" class="empty">Loading…</td></tr></tbody>
-    </table></div>
-  </section>
+  <div class="grid2">
+    <section class="panel">
+      <div class="ph"><h2>Service health <span class="count" id="svc-count">0</span></h2>
+        <div class="tools"><button class="btn sm" type="button" data-open="dlg-svc"><svg><use href="#i-plus"/></svg>Monitor a URL</button></div></div>
+      <div id="svc-list"><div class="empty">Loading…</div></div>
+    </section>
+    <section class="panel">
+      <div class="ph"><h2>Incidents</h2><label class="toggle"><input type="checkbox" id="inc-open">Open only</label></div>
+      <ul class="feed" id="inc-list"></ul>
+    </section>
+  </div>
 
-  <section>
-    <div class="sec-head"><h2>Incidents</h2><div class="tools"><label><input type="checkbox" id="inc-open"> Open only</label></div></div>
-    <div class="scroll"><table>
-      <thead><tr><th>#</th><th>Title</th><th>Opened (UTC)</th><th>Duration</th><th>State</th><th></th></tr></thead>
-      <tbody id="inc-body"></tbody>
-    </table></div>
-  </section>
-
-  <section>
-    <div class="sec-head"><h2>Asset inventory</h2>
+  <section class="panel">
+    <div class="ph"><h2>Asset inventory <span class="count" id="a-count">0</span></h2>
       <div class="tools">
-        <input id="a-search" placeholder="Search host, owner, OS" type="search">
-        <select id="a-type"><option value="">All types</option><option>server</option><option>workstation</option><option>network</option><option>vm</option></select>
-        <button type="button" data-toggle="asset-form">+ Add asset</button>
+        <div class="search"><svg><use href="#i-search"/></svg><input id="a-search" class="field" type="search" placeholder="Search host, owner, OS"></div>
+        <div class="chips" id="a-types" role="group" aria-label="Filter by type">
+          <button type="button" data-type="" aria-pressed="true">All</button><button type="button" data-type="server" aria-pressed="false">Servers</button><button type="button" data-type="workstation" aria-pressed="false">Workstations</button><button type="button" data-type="network" aria-pressed="false">Network</button><button type="button" data-type="vm" aria-pressed="false">VMs</button>
+        </div>
+        <button class="btn sm" type="button" data-open="dlg-asset"><svg><use href="#i-plus"/></svg>Add asset</button>
       </div>
     </div>
-    <form class="inline" id="asset-form" autocomplete="off">
-      <input id="f-host" placeholder="Hostname, e.g. web-03.corp.local" required pattern="[A-Za-z0-9.\-]+">
-      <select id="f-type"><option>server</option><option>workstation</option><option>network</option><option>vm</option></select>
-      <input id="f-os" placeholder="OS">
-      <input id="f-ip" placeholder="IP address">
-      <input id="f-owner" placeholder="Owner">
-      <input id="f-loc" placeholder="Location">
-      <button class="primary" type="submit">Save asset</button>
-    </form>
     <div class="scroll"><table>
-      <thead><tr><th>Hostname</th><th>Type</th><th>OS</th><th>IP</th><th>Owner</th><th>Location</th><th>Status</th><th></th></tr></thead>
+      <thead><tr><th>Host</th><th>IP address</th><th>Owner</th><th>Location</th><th>Status</th><th></th></tr></thead>
       <tbody id="a-body"></tbody>
     </table></div>
   </section>
 </main>
-<footer>OpsPulse v{{ version }} · refreshes every 15 s</footer>
-<div id="toast" role="status" aria-live="polite"></div>
+<footer><span>OpsPulse v{{ version }} · auto-refresh every 15 s</span><span>FastAPI · PostgreSQL · Prometheus · Docker · Terraform · Ansible</span></footer>
+
+<dialog id="dlg-svc"><form id="svc-form" autocomplete="off">
+  <h3>Monitor a URL</h3><p class="hint">OpsPulse checks it right away, then every minute, and opens an incident if it goes down.</p>
+  <label class="f">Name<input id="svc-name" class="field" required maxlength="100" placeholder="Company website"></label>
+  <label class="f">URL<input id="svc-url" class="field" required type="url" placeholder="https://www.example.org"></label>
+  <div class="dlg-acts"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="submit">Add &amp; check</button></div>
+</form></dialog>
+
+<dialog id="dlg-asset"><form id="asset-form" autocomplete="off">
+  <h3>Add asset</h3>
+  <div class="fgrid">
+    <label class="f">Hostname<input id="f-host" class="field" required pattern="[A-Za-z0-9.\-]+" placeholder="web-03.corp.local"></label>
+    <label class="f">Type<select id="f-type" class="field"><option>server</option><option>workstation</option><option>network</option><option>vm</option></select></label>
+    <label class="f">Operating system<input id="f-os" class="field" placeholder="Ubuntu 24.04 LTS"></label>
+    <label class="f">IP address<input id="f-ip" class="field" placeholder="10.0.1.12"></label>
+    <label class="f">Owner<input id="f-owner" class="field" placeholder="Platform Team"></label>
+    <label class="f">Location<input id="f-loc" class="field" placeholder="AWS us-east-1"></label>
+  </div>
+  <div class="dlg-acts"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="submit">Save asset</button></div>
+</form></dialog>
+
+<div id="toast" role="status" aria-live="polite"><span class="tdot"></span><span id="toast-msg"></span></div>
 
 <script>
 {
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const fmtTime = (t) => t ? new Date(t).toISOString().slice(0, 19).replace("T", " ") : "pending";
+const icon = (name) => `<svg><use href="#i-${name}"/></svg>`;
+const ago = (t) => {
+  if (!t) return "never";
+  const s = Math.max(0, (Date.now() - new Date(t)) / 1000);
+  if (s < 60) return `${Math.round(s)}s ago`;
+  if (s < 3600) return `${Math.round(s / 60)}m ago`;
+  if (s < 86400) return `${Math.round(s / 3600)}h ago`;
+  return `${Math.round(s / 86400)}d ago`;
+};
+const duration = (from, to) => {
+  const s = Math.max(0, ((to ? new Date(to) : new Date()) - new Date(from)) / 1000);
+  return s < 60 ? `${Math.round(s)}s` : s < 3600 ? `${Math.round(s / 60)}m` : s < 86400 ? `${(s / 3600).toFixed(1)}h` : `${(s / 86400).toFixed(1)}d`;
+};
 let toastTimer;
 function toast(msg, ok = false) {
-  const t = $("toast"); t.textContent = msg; t.className = ok ? "ok" : ""; t.style.display = "block";
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.style.display = "none"), 4000);
+  const t = $("toast"); $("toast-msg").textContent = msg; t.className = "show" + (ok ? " ok" : "");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.className = ok ? "ok" : ""), 3800);
 }
 async function api(path, opts = {}) {
   const res = await fetch(path, { headers: { "Content-Type": "application/json" }, ...opts });
@@ -137,116 +298,136 @@ async function api(path, opts = {}) {
   }
   return res.status === 204 ? null : res.json();
 }
-function duration(from, to) {
-  const s = Math.max(0, ((to ? new Date(to) : new Date()) - new Date(from)) / 1000);
-  if (s < 60) return `${Math.round(s)}s`;
-  if (s < 3600) return `${Math.round(s / 60)}m`;
-  if (s < 86400) return `${(s / 3600).toFixed(1)}h`;
-  return `${(s / 86400).toFixed(1)}d`;
-}
-function spark(history) {
-  if (!history.length) return '<span style="color:var(--muted)">–</span>';
-  const W = 120, H = 24, n = history.length, bw = W / Math.max(n, 20);
-  const max = Math.max(...history.map((h) => h.latency_ms || 0), 1);
-  const bars = history.map((h, i) => {
-    const x = (i * bw).toFixed(1);
-    if (!h.ok) return `<rect x="${x}" y="0" width="${(bw - 1).toFixed(1)}" height="${H}" fill="var(--down)" opacity=".75"><title>down ${esc(fmtTime(h.checked_at))}</title></rect>`;
-    const bh = Math.max(3, ((h.latency_ms || 0) / max) * H);
-    return `<rect x="${x}" y="${(H - bh).toFixed(1)}" width="${(bw - 1).toFixed(1)}" height="${bh.toFixed(1)}" fill="var(--up)"><title>${esc(h.latency_ms)} ms ${esc(fmtTime(h.checked_at))}</title></rect>`;
-  }).join("");
-  return `<svg class="spark" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="recent checks">${bars}</svg>`;
+const state = { type: "" };
+const SLOTS = 40;
+
+function strip(history) {
+  const pad = Math.max(0, SLOTS - history.length);
+  const cells = Array(pad).fill('<span title="no data"></span>');
+  for (const h of history.slice(-SLOTS)) {
+    const when = new Date(h.checked_at).toISOString().slice(0, 19).replace("T", " ") + " UTC";
+    cells.push(h.ok ? `<span class="ok" title="${esc(Math.round(h.latency_ms || 0))} ms · ${esc(when)}"></span>` : `<span class="ko" title="down · ${esc(when)}"></span>`);
+  }
+  return `<div class="strip" aria-label="last ${SLOTS} checks">${cells.join("")}</div>`;
 }
 
-async function loadSummary() {
-  const s = await api("/api/summary");
-  $("k-assets").textContent = s.assets;
-  $("k-up").textContent = `${s.services_up} / ${s.services}`;
-  $("k-inc").textContent = s.open_incidents;
-}
-async function loadServices() {
-  const rows = await api("/api/services");
-  $("svc-body").innerHTML = rows.length ? rows.map((s) => `<tr>
-    <td>${esc(s.name)}</td><td class="url" title="${esc(s.url)}">${esc(s.url)}</td>
-    <td><span class="pill ${esc(s.last_status)}">${esc(s.last_status.toUpperCase())}</span></td>
-    <td class="num">${s.uptime_24h == null ? "–" : esc(s.uptime_24h.toFixed(1)) + "%"}</td>
-    <td class="num">${s.last_latency_ms == null ? "–" : esc(Math.round(s.last_latency_ms)) + " ms"}</td>
-    <td>${spark(s.history)}</td><td>${esc(fmtTime(s.last_checked))}</td>
-    <td><button type="button" data-check="${s.id}">Check now</button> <button type="button" class="icon" data-del-svc="${s.id}" data-name="${esc(s.name)}" title="Stop monitoring">✕</button></td>
-  </tr>`).join("") : '<tr><td colspan="8" class="empty">No services yet. Add one above.</td></tr>';
-}
-async function loadIncidents() {
-  const rows = await api("/api/incidents" + ($("inc-open").checked ? "?open_only=true" : ""));
-  $("inc-body").innerHTML = rows.length ? rows.map((i) => {
-    const state = i.resolved_at ? "resolved" : i.acknowledged_at ? "acked" : "open";
-    const label = { resolved: "RESOLVED", acked: "ACKNOWLEDGED", open: "OPEN" }[state];
-    return `<tr><td>${esc(i.id)}</td><td>${esc(i.title)}</td><td>${esc(fmtTime(i.opened_at))}</td>
-      <td>${esc(duration(i.opened_at, i.resolved_at))}</td><td><span class="pill ${state}">${label}</span></td>
-      <td>${state === "open" ? `<button type="button" data-ack="${i.id}">Acknowledge</button>` : ""}</td></tr>`;
-  }).join("") : '<tr><td colspan="6" class="empty">No incidents. All quiet.</td></tr>';
-}
-async function loadAssets() {
-  const p = new URLSearchParams();
-  if ($("a-search").value.trim()) p.set("q", $("a-search").value.trim());
-  if ($("a-type").value) p.set("asset_type", $("a-type").value);
-  const rows = await api("/api/assets?" + p);
-  $("a-body").innerHTML = rows.length ? rows.map((a) => `<tr>
-    <td>${esc(a.hostname)}</td><td>${esc(a.asset_type)}</td><td>${esc(a.os)}</td><td>${esc(a.ip_address)}</td>
-    <td>${esc(a.owner)}</td><td>${esc(a.location)}</td>
-    <td><select data-status="${a.id}" class="pill ${esc(a.status)}" aria-label="Status of ${esc(a.hostname)}">
-      ${["active", "maintenance", "retired"].map((s) => `<option${s === a.status ? " selected" : ""}>${s}</option>`).join("")}
-    </select></td>
-    <td><button type="button" class="icon" data-del-asset="${a.id}" data-name="${esc(a.hostname)}" title="Delete asset">✕</button></td>
-  </tr>`).join("") : '<tr><td colspan="8" class="empty">No assets match.</td></tr>';
-}
-async function refresh() {
-  try { await Promise.all([loadSummary(), loadServices(), loadIncidents(), loadAssets()]); }
-  catch (e) { toast("Refresh failed: " + e.message); }
+function renderStatus(services, open) {
+  const down = services.filter((s) => s.last_status === "down");
+  const box = $("status");
+  box.classList.toggle("bad", down.length > 0);
+  $("st-title").textContent = !services.length ? "No services monitored yet"
+    : down.length ? `${down.length} service${down.length > 1 ? "s" : ""} down` : "All systems operational";
+  $("st-sub").textContent = down.length ? `Affected: ${down.map((s) => s.name).join(", ")}. ${open} open incident${open === 1 ? "" : "s"}.`
+    : services.length ? `${services.length} services healthy. Checks run every minute.` : "Add a URL to start monitoring.";
+  $("st-time").textContent = "Updated " + new Date().toISOString().slice(11, 19) + " UTC";
 }
 
-async function withBusy(btn, fn) {
+async function loadAll() {
+  const incParam = $("inc-open").checked ? "?open_only=true" : "";
+  const aParams = new URLSearchParams();
+  if ($("a-search").value.trim()) aParams.set("q", $("a-search").value.trim());
+  if (state.type) aParams.set("asset_type", state.type);
+  const [summary, services, incidents, assets] = await Promise.all([
+    api("/api/summary"), api("/api/services"), api("/api/incidents" + incParam), api("/api/assets?" + aParams),
+  ]);
+
+  // KPIs
+  $("k-up").textContent = `${summary.services_up}/${summary.services}`;
+  $("k-up-bar").style.width = summary.services ? `${(100 * summary.services_up) / summary.services}%` : "0";
+  const ups = services.map((s) => s.uptime_24h).filter((v) => v != null);
+  $("k-uptime").textContent = ups.length ? `${(ups.reduce((a, b) => a + b, 0) / ups.length).toFixed(1)}%` : "–";
+  $("k-inc").textContent = summary.open_incidents;
+  $("k-inc-card").classList.toggle("alert", summary.open_incidents > 0);
+  const unacked = incidents.filter((i) => !i.resolved_at && !i.acknowledged_at).length;
+  $("k-inc-sub").textContent = summary.open_incidents ? `${unacked} need${unacked === 1 ? "s" : ""} acknowledgement` : "nothing open";
+  $("k-assets").textContent = summary.assets;
+  $("k-assets-sub").textContent = "servers, endpoints, network, VMs";
+  renderStatus(services, summary.open_incidents);
+
+  // services
+  $("svc-count").textContent = services.length;
+  $("svc-list").innerHTML = services.length ? services.map((s) => `
+    <div class="svc">
+      <div><div class="svc-name"><span class="dot ${esc(s.last_status)}"></span>${esc(s.name)} <span class="tag ${esc(s.last_status)}">${esc(s.last_status.toUpperCase())}</span></div>
+        <div class="svc-url mono" title="${esc(s.url)}">${esc(s.url)}</div></div>
+      <div>${strip(s.history)}
+        <div class="meta"><span><b>${s.uptime_24h == null ? "–" : esc(s.uptime_24h.toFixed(1)) + "%"}</b> uptime</span>
+          <span><b>${s.last_latency_ms == null ? "–" : esc(Math.round(s.last_latency_ms)) + " ms"}</b> · ${esc(ago(s.last_checked))}</span></div></div>
+      <div class="acts"><button class="btn sm" type="button" data-check="${s.id}">${icon("refresh")}Check</button>
+        <button class="btn ghost" type="button" data-del-svc="${s.id}" data-name="${esc(s.name)}" title="Stop monitoring ${esc(s.name)}" aria-label="Stop monitoring ${esc(s.name)}">${icon("x")}</button></div>
+    </div>`).join("") : '<div class="empty">No services yet. Click “Monitor a URL”.</div>';
+
+  // incidents
+  $("inc-list").innerHTML = incidents.length ? incidents.map((i) => {
+    const st = i.resolved_at ? "resolved" : i.acknowledged_at ? "acked" : "open";
+    const label = { resolved: "Resolved", acked: "Acknowledged", open: "Open" }[st];
+    const ico = { resolved: "check", acked: "eye", open: "alert" }[st];
+    return `<li><span class="ic ${st}">${icon(ico)}</span><div>
+      <div class="t">${esc(i.title)}</div>
+      <div class="s"><span class="tag ${st}">${label}</span><span>#${esc(i.id)}</span>·<span>opened ${esc(ago(i.opened_at))}</span>·<span>${st === "resolved" ? "lasted" : "for"} ${esc(duration(i.opened_at, i.resolved_at))}</span></div>
+      ${st === "open" ? `<div class="a"><button class="btn sm" type="button" data-ack="${i.id}">${icon("eye")}Acknowledge</button></div>` : ""}
+    </div></li>`;
+  }).join("") : '<li style="display:block"><div class="empty">No incidents. All quiet.</div></li>';
+
+  // assets
+  $("a-count").textContent = assets.length;
+  $("a-body").innerHTML = assets.length ? assets.map((a) => `<tr>
+    <td><div class="host"><span class="ticon" title="${esc(a.asset_type)}">${icon(esc(a.asset_type))}</span><div>${esc(a.hostname)}<span class="sub">${esc(a.os || a.asset_type)}</span></div></div></td>
+    <td class="mono">${esc(a.ip_address) || "–"}</td><td>${esc(a.owner) || "–"}</td><td>${esc(a.location) || "–"}</td>
+    <td><select class="st ${esc(a.status)}" data-status="${a.id}" aria-label="Status of ${esc(a.hostname)}">
+      ${["active", "maintenance", "retired"].map((v) => `<option value="${v}"${v === a.status ? " selected" : ""}>${v}</option>`).join("")}</select></td>
+    <td style="text-align:right"><button class="btn ghost" type="button" data-del-asset="${a.id}" data-name="${esc(a.hostname)}" title="Delete ${esc(a.hostname)}" aria-label="Delete ${esc(a.hostname)}">${icon("x")}</button></td>
+  </tr>`).join("") : '<tr><td colspan="6" class="empty">No assets match.</td></tr>';
+}
+
+async function refresh() { try { await loadAll(); } catch (e) { toast("Refresh failed: " + e.message); } }
+async function busy(btn, fn) {
   if (btn) btn.disabled = true;
   try { await fn(); } catch (e) { toast(e.message); } finally { if (btn) btn.disabled = false; }
 }
 
 document.addEventListener("click", (ev) => {
   const b = ev.target.closest("button"); if (!b) return;
-  if (b.dataset.toggle) { const f = $(b.dataset.toggle); f.classList.toggle("show"); if (f.classList.contains("show")) f.querySelector("input").focus(); }
-  else if (b.id === "run-all") withBusy(b, async () => { await api("/api/checks/run", { method: "POST" }); await refresh(); toast("All services checked", true); });
-  else if (b.dataset.check) withBusy(b, async () => { await api(`/api/services/${b.dataset.check}/check`, { method: "POST" }); await refresh(); });
-  else if (b.dataset.ack) withBusy(b, async () => { await api(`/api/incidents/${b.dataset.ack}/ack`, { method: "POST" }); await refresh(); toast("Incident acknowledged", true); });
-  else if (b.dataset.delSvc) withBusy(b, async () => { await api(`/api/services/${b.dataset.delSvc}`, { method: "DELETE" }); await refresh(); toast(`Stopped monitoring ${b.dataset.name}`, true); });
-  else if (b.dataset.delAsset) withBusy(b, async () => { await api(`/api/assets/${b.dataset.delAsset}`, { method: "DELETE" }); await refresh(); toast(`Deleted ${b.dataset.name}`, true); });
+  if (b.dataset.open) { const d = $(b.dataset.open); d.showModal(); d.querySelector("input").focus(); }
+  else if ("close" in b.dataset) b.closest("dialog").close();
+  else if (b.dataset.type !== undefined && b.closest("#a-types")) {
+    state.type = b.dataset.type;
+    document.querySelectorAll("#a-types button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    refresh();
+  }
+  else if (b.id === "run-all") busy(b, async () => { await api("/api/checks/run", { method: "POST" }); await refresh(); toast("All services checked", true); });
+  else if (b.dataset.check) busy(b, async () => { const s = await api(`/api/services/${b.dataset.check}/check`, { method: "POST" }); await refresh(); toast(`${s.name}: ${s.last_status.toUpperCase()}`, s.last_status === "up"); });
+  else if (b.dataset.ack) busy(b, async () => { await api(`/api/incidents/${b.dataset.ack}/ack`, { method: "POST" }); await refresh(); toast("Incident acknowledged", true); });
+  else if (b.dataset.delSvc) busy(b, async () => { await api(`/api/services/${b.dataset.delSvc}`, { method: "DELETE" }); await refresh(); toast(`Stopped monitoring ${b.dataset.name}`, true); });
+  else if (b.dataset.delAsset) busy(b, async () => { await api(`/api/assets/${b.dataset.delAsset}`, { method: "DELETE" }); await refresh(); toast(`Deleted ${b.dataset.name}`, true); });
 });
 document.addEventListener("change", (ev) => {
   const s = ev.target;
-  if (s.dataset.status) withBusy(null, async () => { await api(`/api/assets/${s.dataset.status}/status`, { method: "PATCH", body: JSON.stringify({ status: s.value }) }); await refresh(); });
-  else if (s.id === "a-type" || s.id === "inc-open") refresh();
+  if (s.dataset.status) busy(null, async () => { await api(`/api/assets/${s.dataset.status}/status`, { method: "PATCH", body: JSON.stringify({ status: s.value }) }); await refresh(); });
+  else if (s.id === "inc-open") refresh();
 });
 let searchTimer;
-$("a-search").addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(loadAssets, 250); });
+$("a-search").addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(refresh, 250); });
 
 $("svc-form").addEventListener("submit", (ev) => {
   ev.preventDefault();
-  const btn = ev.submitter;
-  withBusy(btn, async () => {
+  busy(ev.submitter, async () => {
     const s = await api("/api/services", { method: "POST", body: JSON.stringify({ name: $("svc-name").value.trim(), url: $("svc-url").value.trim() }) });
-    ev.target.reset(); ev.target.classList.remove("show"); await refresh(); toast(`Now monitoring ${s.name}: ${s.last_status.toUpperCase()}`, s.last_status === "up");
+    ev.target.reset(); $("dlg-svc").close(); await refresh(); toast(`Now monitoring ${s.name}: ${s.last_status.toUpperCase()}`, s.last_status === "up");
   });
 });
 $("asset-form").addEventListener("submit", (ev) => {
   ev.preventDefault();
-  const btn = ev.submitter;
-  withBusy(btn, async () => {
+  busy(ev.submitter, async () => {
     const body = { hostname: $("f-host").value.trim(), asset_type: $("f-type").value, os: $("f-os").value.trim(),
                    ip_address: $("f-ip").value.trim(), owner: $("f-owner").value.trim(), location: $("f-loc").value.trim() };
     await api("/api/assets", { method: "POST", body: JSON.stringify(body) });
-    ev.target.reset(); ev.target.classList.remove("show"); await refresh(); toast(`Added ${body.hostname}`, true);
+    ev.target.reset(); $("dlg-asset").close(); await refresh(); toast(`Added ${body.hostname}`, true);
   });
 });
 
 refresh();
-// Pause polling while someone is typing in a form so their input is never disturbed.
-setInterval(() => { if (!document.querySelector("form.inline.show")) refresh(); }, 15000);
+setInterval(() => { if (!document.querySelector("dialog[open]")) refresh(); }, 15000);
 }
 </script>
 </body>
