@@ -74,11 +74,11 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
       - uses: hashicorp/setup-terraform@v3
         with: { terraform_version: "1.10.5", terraform_wrapper: false }
-      - name: Derive SSH public key from the deploy key
-        env: { SSH_PRIVATE_KEY: "${{ secrets.SSH_PRIVATE_KEY }}" }
+      - name: Derive SSH public key from the deploy key in SSM
         run: |
           install -m 600 /dev/null /tmp/deploy_key
-          printf '%s\n' "$SSH_PRIVATE_KEY" > /tmp/deploy_key
+          aws ssm get-parameter --name /opspulse/ssh_private_key --with-decryption \
+            --query Parameter.Value --output text > /tmp/deploy_key
           echo "TF_VAR_ssh_public_key=$(ssh-keygen -y -f /tmp/deploy_key)" >> "$GITHUB_ENV"
           rm -f /tmp/deploy_key
       - run: terraform init -input=false -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" -backend-config="region=${{ env.AWS_REGION }}"
@@ -118,11 +118,17 @@ jobs:
           aws ec2 authorize-security-group-ingress --group-id "$SG_ID" \
             --ip-permissions "IpProtocol=tcp,FromPort=22,ToPort=22,IpRanges=[{CidrIp=${RUNNER_IP}/32,Description=github-actions-deploy}]"
 
-      - name: Install SSH key
-        env: { SSH_PRIVATE_KEY: "${{ secrets.SSH_PRIVATE_KEY }}" }
+      - name: Fetch deploy secrets from SSM Parameter Store
         run: |
+          get() { aws ssm get-parameter --name "/opspulse/$1" --with-decryption --query Parameter.Value --output text; }
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
-          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+          install -m 600 /dev/null ~/.ssh/id_ed25519
+          get ssh_private_key > ~/.ssh/id_ed25519
+          for name in app_api_key postgres_password grafana_admin_password; do
+            value="$(get "$name")"
+            echo "::add-mask::${value}"
+            echo "${name^^}=${value}" >> "$GITHUB_ENV"
+          done
 
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
@@ -134,10 +140,6 @@ jobs:
 
       - name: Run playbook
         working-directory: infra/ansible
-        env:
-          APP_API_KEY: ${{ secrets.APP_API_KEY }}
-          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
-          GRAFANA_ADMIN_PASSWORD: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
         run: |
           printf '[opspulse]\n%s ansible_user=ops ansible_ssh_private_key_file=~/.ssh/id_ed25519\n' "$HOST" > inventory.ini
           umask 077

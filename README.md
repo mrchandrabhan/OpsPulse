@@ -79,7 +79,7 @@ make up                             # → http://localhost  and  http://localhos
 ### Continuous deployment to AWS
 
 Every green push to `main` runs **Terraform → Ansible → live smoke test** from GitHub Actions, authenticated to AWS
-with **OIDC (no stored keys)**, with SSH opened only to the runner for the duration of the deploy.
+with **OIDC (no stored keys)**, secrets pulled from **SSM Parameter Store**, and SSH opened only to the runner for the duration of the deploy.
 A manual *Destroy* workflow tears everything down. Setup: **[docs/AWS_AUTODEPLOY.md](docs/AWS_AUTODEPLOY.md)**.
 
 Other options (free Render demo, Kubernetes): **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**.
