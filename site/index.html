@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpsPulse project</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a portfolio project page shown to hiring managers
+   IDEA an operations control-room panel: steel plate, status lamps, one red alarm colour
+   PICTURE the delivery route drawn as stations: commit, CI gates, image, provision, live, alert
+   COLOUR steel #d5dbe0 panel, black ink, white, alarm red #e8251a; night #16191c
+   TYPE Inter Tight 600 display + Inter text
+   LAYOUT title and figures across the top, route full width beneath; phone stacks the route vertically */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16191c);--ink:light-dark(#0b0d0f,#eef1f3);--muted:light-dark(#4a535b,#a3adb5);--steel:light-dark(#d5dbe0,#23282d);--plate:light-dark(#e9edf0,#1d2125);--line:light-dark(#b8c0c7,#3a4249);--red:#e8251a;--green:light-dark(#11804a,#3fca7e)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+img{max-width:100%;display:block}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+nav{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding-block:18px;border-bottom:1px solid var(--line)}
+.brand{font:700 20px/1 "Inter Tight",sans-serif;letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
+.lamp{width:10px;height:10px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px color-mix(in srgb,var(--green) 25%,transparent)}
+.lamp.red{background:var(--red);box-shadow:0 0 0 3px color-mix(in srgb,var(--red) 25%,transparent)}
+nav .links{display:flex;gap:20px;flex-wrap:wrap;font-weight:500}
+nav .links a{text-decoration:none;color:var(--muted)}
+nav .links a:hover{color:var(--ink)}
+.top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:end}
+h1{font:600 clamp(34px,4.6vw,52px)/1.05 "Inter Tight",sans-serif;letter-spacing:-.02em;margin:0 0 16px}
+h2{font:600 clamp(24px,2.6vw,32px)/1.1 "Inter Tight",sans-serif;letter-spacing:-.02em;margin:0 0 12px}
+h3{font:600 18px/1.25 "Inter Tight",sans-serif;margin:0 0 6px}
+.lede{font-size:17px;color:var(--muted);max-width:62ch;margin:0 0 22px}
+.btns{display:flex;gap:12px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:6px;font-weight:600;text-decoration:none;border:1.5px solid var(--ink)}
+.btn.primary{background:var(--red);border-color:var(--red);color:#fff}
+.btn:hover{transform:translateY(-1px)}
+.btn:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.figs div{background:var(--plate);padding:16px}
+.figs b{display:block;font:600 clamp(28px,3.4vw,38px)/1 "Inter Tight",sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.figs span{font-size:14px;color:var(--muted)}
+.panel{background:var(--steel)}
+.route{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));position:relative;margin-top:8px}
+.route::before{content:"";position:absolute;left:8%;right:8%;top:31px;height:6px;border-radius:3px;background:var(--ink)}
+.route::after{content:"";position:absolute;left:8%;top:28px;width:12px;height:12px;border-radius:50%;background:var(--red);box-shadow:0 0 0 5px color-mix(in srgb,var(--red) 30%,transparent);animation:run 6s linear infinite}
+@keyframes run{from{left:8%}to{left:calc(92% - 12px)}}
+@media(prefers-reduced-motion:reduce){.route::after{animation:none;left:calc(92% - 12px)}}
+.st{position:relative;text-align:center;padding:0 6px}
+.node{width:68px;height:68px;margin:0 auto 14px;border-radius:50%;background:var(--bg);border:5px solid var(--ink);display:grid;place-items:center;font:700 15px/1 "Inter Tight",sans-serif;position:relative;z-index:1}
+.st:last-child .node{border-color:var(--red);color:var(--red)}
+.st h3{font-size:17px}
+.st p{margin:0;font-size:14px;color:var(--muted);line-height:1.45}
+.tags{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}
+.tag{font-size:13px;font-weight:500;padding:2px 8px;border-radius:4px;background:var(--bg);border:1px solid var(--line);white-space:nowrap}
+.shot{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(24px,4vw,48px);align-items:center}
+.frame{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#0f1419}
+.frame .bar{display:flex;gap:6px;padding:10px 12px;background:#1b222a}
+.frame .bar i{width:10px;height:10px;border-radius:50%;background:#3a4450}
+.points{margin:0;padding:0;list-style:none}
+.points li{padding:12px 0;border-top:1px solid var(--line)}
+.points li:last-child{border-bottom:1px solid var(--line)}
+.stack{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.stack>div{background:var(--bg);padding:20px}
+.stack ul{margin:8px 0 0;padding-left:18px;color:var(--muted);font-size:15px}
+.ops{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.ops a{display:block;padding:20px;border:1px solid var(--line);border-radius:8px;text-decoration:none;background:var(--plate)}
+.ops a:hover{border-color:var(--ink)}
+.ops p{margin:0;color:var(--muted);font-size:15px}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+@media(max-width:900px){.top,.shot{grid-template-columns:minmax(0,1fr)}.stack,.ops{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.route{grid-template-columns:minmax(0,1fr);gap:18px}.route::before{left:31px;right:auto;top:20px;bottom:20px;width:6px;height:auto}.route::after{display:none}.st{display:grid;grid-template-columns:68px minmax(0,1fr);gap:16px;text-align:left;align-items:start}.node{margin:0}.tags{justify-content:flex-start}}
+@media(max-width:600px){.stack,.ops{grid-template-columns:minmax(0,1fr)}nav .links{gap:14px;font-size:15px}}
+</style>
+</head>
+<body>
+<div class="band" style="padding-block:0"><div class="wrap">
+  <nav>
+    <div class="brand"><span class="lamp"></span>OpsPulse</div>
+    <div class="links">
+      <a href="#pipeline">Pipeline</a><a href="#stack">Stack</a><a href="#ops">Runbooks</a>
+      <a href="https://github.com/mrchandrabhan/opspulse">GitHub</a>
+    </div>
+  </nav>
+</div></div>
+
+<header class="band"><div class="wrap top">
+  <div>
+    <h1>IT inventory and monitoring, built and run like production</h1>
+    <p class="lede">OpsPulse tracks servers, workstations and network gear, health-checks their services every minute, and opens an incident the moment one goes down. Around it: Terraform on AWS, Ansible hardening, Docker and Kubernetes, a gated CI/CD pipeline, and Prometheus alerting.</p>
+    <div class="btns">
+      <a class="btn primary" href="https://github.com/mrchandrabhan/opspulse/blob/main/docs/ARCHITECTURE.md">See the architecture</a>
+      <a class="btn" href="https://github.com/mrchandrabhan/opspulse">View source</a>
+    </div>
+  </div>
+  <div class="figs">
+    <div><b>8</b><span>CI quality gates</span></div>
+    <div><b>7</b><span>containers in the stack</span></div>
+    <div><b>4</b><span>Ansible roles</span></div>
+    <div><b>24h / 30m</b><span>backup RPO / RTO</span></div>
+  </div>
+</div></header>
+
+<section class="band panel" id="pipeline"><div class="wrap">
+  <h2>Every change travels one route to production</h2>
+  <p class="lede">A push is linted, tested and scanned before it ships, and a smoke test must pass after deploy. Monitoring watches the result.</p>
+  <div class="route">
+    <div class="st"><div class="node">git</div><div><h3>Commit</h3><p>Push or pull request on main</p><div class="tags"><span class="tag">GitHub</span></div></div></div>
+    <div class="st"><div class="node">CI</div><div><h3>Quality gates</h3><p>Tests, ShellCheck, PSScriptAnalyzer, terraform validate, ansible-lint, kubeconform</p><div class="tags"><span class="tag">Actions</span><span class="tag">pytest</span></div></div></div>
+    <div class="st"><div class="node">img</div><div><h3>Build &amp; scan</h3><p>Non-root multi-stage image, Trivy blocks HIGH/CRITICAL CVEs</p><div class="tags"><span class="tag">Docker</span><span class="tag">GHCR</span></div></div></div>
+    <div class="st"><div class="node">IaC</div><div><h3>Provision</h3><p>VPC, EC2, IAM, S3 in code; server hardened and configured</p><div class="tags"><span class="tag">Terraform</span><span class="tag">Ansible</span></div></div></div>
+    <div class="st"><div class="node">ship</div><div><h3>Deploy</h3><p>Automatic on every merge: Ansible on AWS via OIDC, then a live smoke test</p><div class="tags"><span class="tag">Nginx</span><span class="tag">K8s</span></div></div></div>
+    <div class="st"><div class="node">!</div><div><h3>Watch &amp; alert</h3><p>Metrics scraped, alerts routed to on-call, incidents auto-resolve</p><div class="tags"><span class="tag">Prometheus</span><span class="tag">Grafana</span></div></div></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap shot">
+  <div class="frame"><div class="bar"><i></i><i></i><i></i></div><img src="dashboard.png" alt="OpsPulse dashboard showing service health, open incidents and the asset inventory" width="1280" height="1156"></div>
+  <div>
+    <h2>One screen answers “is anything broken?”</h2>
+    <ul class="points">
+      <li><b>Service health</b> with latency and last check for every endpoint</li>
+      <li><b>Incidents</b> opened once on failure, closed automatically on recovery</li>
+      <li><b>Asset inventory</b> with owner, location, OS and lifecycle status</li>
+      <li><b>REST API</b> with OpenAPI docs and key-protected writes</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="band panel" id="stack"><div class="wrap">
+  <h2>The stack, by job</h2>
+  <div class="stack">
+    <div><h3>Systems administration</h3><ul><li>Ubuntu, systemd, cron, logrotate</li><li>SSH hardening, UFW, fail2ban</li><li>Bash audit and user provisioning</li></ul></div>
+    <div><h3>Windows &amp; identity</h3><ul><li>PowerShell AD onboarding with OUs and groups</li><li>WinRM server health reports</li><li>Onboarding and offboarding SOP</li></ul></div>
+    <div><h3>Cloud &amp; IaC</h3><ul><li>AWS VPC, EC2, IAM, S3, CloudWatch</li><li>Terraform with input validation</li><li>Ansible roles with Vault secrets</li></ul></div>
+    <div><h3>Containers</h3><ul><li>Docker multi-stage, non-root</li><li>Compose with internal networks</li><li>Kubernetes HPA, PDB, NetworkPolicy</li></ul></div>
+    <div><h3>Delivery</h3><ul><li>GitHub Actions CI and CD</li><li>Trivy scanning, Dependabot</li><li>GitHub Pages for this site</li></ul></div>
+    <div><h3>Observability &amp; data</h3><ul><li>Prometheus, Alertmanager, Grafana</li><li>PostgreSQL with tested backups</li><li>Python FastAPI service</li></ul></div>
+  </div>
+</div></section>
+
+<section class="band" id="ops"><div class="wrap">
+  <h2>Documented like a team depends on it</h2>
+  <div class="ops">
+    <a href="https://github.com/mrchandrabhan/opspulse/blob/main/docs/runbooks/service-down.md"><h3>Service down</h3><p>Triage, diagnosis commands, mitigation table and post-incident review.</p></a>
+    <a href="https://github.com/mrchandrabhan/opspulse/blob/main/docs/runbooks/backup-restore.md"><h3>Backup &amp; disaster recovery</h3><p>Nightly checksummed dumps to S3, restore steps, quarterly restore test.</p></a>
+    <a href="https://github.com/mrchandrabhan/opspulse/blob/main/docs/ARCHITECTURE.md"><h3>Architecture &amp; security</h3><p>Diagram, component choices and every security control in place.</p></a>
+  </div>
+</div></section>
+
+<footer class="band"><div class="wrap">
+  <span>OpsPulse · MIT licensed capstone project</span>
+  <a href="https://github.com/mrchandrabhan/opspulse">github.com/mrchandrabhan/opspulse</a>
+</div></footer>
+</body>
+</html>

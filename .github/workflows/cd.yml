@@ -1,0 +1,176 @@
+name: CD
+
+# Runs after CI passes on main (or manually). Publishes the image, provisions AWS with
+# Terraform, configures + deploys with Ansible, then smoke-tests the live URL.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+  id-token: write   # lets GitHub prove its identity to AWS (OIDC) - no stored AWS keys
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false   # never interrupt a terraform apply
+
+env:
+  AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
+  TF_IN_AUTOMATION: "true"
+  TF_VAR_region: ${{ vars.AWS_REGION || 'us-east-1' }}
+  TF_VAR_instance_type: ${{ vars.INSTANCE_TYPE || 't3.micro' }}
+  TF_VAR_admin_cidrs: ${{ vars.ADMIN_CIDRS || '[]' }}
+
+jobs:
+  publish:
+    name: Publish image to GHCR
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ github.event.workflow_run.head_sha || github.sha }}" }
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=sha,format=short
+            type=raw,value=latest
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  infrastructure:
+    name: Terraform apply (AWS)
+    if: ${{ vars.AWS_ROLE_ARN != '' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success') }}
+    runs-on: ubuntu-latest
+    environment: production
+    defaults: { run: { working-directory: infra/terraform } }
+    outputs:
+      public_ip: ${{ steps.out.outputs.public_ip }}
+      sg_id: ${{ steps.out.outputs.sg_id }}
+      backup_bucket: ${{ steps.out.outputs.backup_bucket }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ github.event.workflow_run.head_sha || github.sha }}" }
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - uses: hashicorp/setup-terraform@v3
+        with: { terraform_version: "1.10.5", terraform_wrapper: false }
+      - name: Derive SSH public key from the deploy key
+        env: { SSH_PRIVATE_KEY: "${{ secrets.SSH_PRIVATE_KEY }}" }
+        run: |
+          install -m 600 /dev/null /tmp/deploy_key
+          printf '%s\n' "$SSH_PRIVATE_KEY" > /tmp/deploy_key
+          echo "TF_VAR_ssh_public_key=$(ssh-keygen -y -f /tmp/deploy_key)" >> "$GITHUB_ENV"
+          rm -f /tmp/deploy_key
+      - run: terraform init -input=false -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" -backend-config="region=${{ env.AWS_REGION }}"
+      - run: terraform plan -input=false -out=tfplan
+      - run: terraform apply -input=false -auto-approve tfplan
+      - id: out
+        run: |
+          {
+            echo "public_ip=$(terraform output -raw public_ip)"
+            echo "sg_id=$(terraform output -raw security_group_id)"
+            echo "backup_bucket=$(terraform output -raw backup_bucket)"
+          } >> "$GITHUB_OUTPUT"
+
+  deploy:
+    name: Ansible configure & deploy
+    needs: infrastructure
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: http://${{ needs.infrastructure.outputs.public_ip }}
+    env:
+      HOST: ${{ needs.infrastructure.outputs.public_ip }}
+      SG_ID: ${{ needs.infrastructure.outputs.sg_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ github.event.workflow_run.head_sha || github.sha }}" }
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Open SSH for this runner only (temporary)
+        id: sg
+        run: |
+          RUNNER_IP=$(curl -sf https://checkip.amazonaws.com)
+          echo "cidr=${RUNNER_IP}/32" >> "$GITHUB_OUTPUT"
+          aws ec2 authorize-security-group-ingress --group-id "$SG_ID" \
+            --ip-permissions "IpProtocol=tcp,FromPort=22,ToPort=22,IpRanges=[{CidrIp=${RUNNER_IP}/32,Description=github-actions-deploy}]"
+
+      - name: Install SSH key
+        env: { SSH_PRIVATE_KEY: "${{ secrets.SSH_PRIVATE_KEY }}" }
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install Ansible
+        working-directory: infra/ansible
+        run: |
+          pip install ansible-core
+          ansible-galaxy collection install -r requirements.yml
+
+      - name: Run playbook
+        working-directory: infra/ansible
+        env:
+          APP_API_KEY: ${{ secrets.APP_API_KEY }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          GRAFANA_ADMIN_PASSWORD: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
+        run: |
+          printf '[opspulse]\n%s ansible_user=ops ansible_ssh_private_key_file=~/.ssh/id_ed25519\n' "$HOST" > inventory.ini
+          umask 077
+          python - <<'PY' > /tmp/secrets.json
+          import json, os
+          print(json.dumps({
+              "vault_api_key": os.environ["APP_API_KEY"],
+              "vault_postgres_password": os.environ["POSTGRES_PASSWORD"],
+              "vault_grafana_password": os.environ["GRAFANA_ADMIN_PASSWORD"],
+          }))
+          PY
+          ansible-playbook site.yml \
+            -e @/tmp/secrets.json \
+            -e "repo_url=https://github.com/${{ github.repository }}.git" \
+            -e "repo_version=${{ github.event.workflow_run.head_sha || github.sha }}" \
+            -e "backup_s3_bucket=s3://${{ needs.infrastructure.outputs.backup_bucket }}"
+          rm -f /tmp/secrets.json
+
+      - name: Smoke test from the internet
+        run: ./scripts/healthcheck.sh "http://${HOST}" 20
+
+      - name: Close SSH again
+        if: always() && steps.sg.outputs.cidr != ''
+        run: |
+          aws ec2 revoke-security-group-ingress --group-id "$SG_ID" \
+            --protocol tcp --port 22 --cidr "${{ steps.sg.outputs.cidr }}" || true
+
+      - name: Summary
+        if: success()
+        run: |
+          {
+            echo "## OpsPulse is live"
+            echo "- App: http://${HOST}/"
+            echo "- API docs: http://${HOST}/docs"
+            echo "- Grafana: http://${HOST}/grafana/"
+          } >> "$GITHUB_STEP_SUMMARY"

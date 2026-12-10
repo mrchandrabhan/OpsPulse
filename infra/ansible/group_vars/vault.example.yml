@@ -1,0 +1,4 @@
+# cp vault.example.yml vault.yml && ansible-vault encrypt group_vars/vault.yml
+vault_api_key: "generate-with: openssl rand -hex 32"
+vault_postgres_password: "generate-with: openssl rand -base64 24"
+vault_grafana_password: "choose-a-strong-password"

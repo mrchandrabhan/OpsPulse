@@ -1,0 +1,14 @@
+# One-click free live demo on Render: https://render.com/deploy
+services:
+  - type: web
+    name: opspulse-demo
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: OPSPULSE_ENVIRONMENT
+        value: live-demo
+      - key: OPSPULSE_API_KEY
+        generateValue: true
+      - key: OPSPULSE_DATABASE_URL
+        value: sqlite:////tmp/opspulse.db

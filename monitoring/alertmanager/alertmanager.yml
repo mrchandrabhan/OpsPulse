@@ -1,0 +1,21 @@
+# Route alerts to a webhook (Slack, Teams, Discord, PagerDuty...).
+# Replace the URL with your own incoming-webhook URL.
+route:
+  receiver: default
+  group_by: [alertname, service]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    - matchers: [severity="critical"]
+      receiver: oncall
+
+receivers:
+  - name: default
+    webhook_configs:
+      - url: http://example.invalid/webhook
+        send_resolved: true
+  - name: oncall
+    webhook_configs:
+      - url: http://example.invalid/oncall
+        send_resolved: true

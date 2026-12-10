@@ -1,0 +1,3 @@
+username,full_name,group,ssh_public_key
+asmith,Alice Smith,devops,ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExampleKeyOnly alice@laptop
+bjones,Bob Jones,helpdesk,

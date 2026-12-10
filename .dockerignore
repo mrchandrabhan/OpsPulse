@@ -1,0 +1,13 @@
+.git
+.github
+**/__pycache__
+*.db
+.env
+.venv
+tests
+infra
+k8s
+docs
+site
+monitoring
+scripts

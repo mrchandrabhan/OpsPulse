@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: opspulse-config
+  namespace: opspulse
+data:
+  OPSPULSE_ENVIRONMENT: kubernetes
+  OPSPULSE_CHECK_INTERVAL_SECONDS: "60"
+  OPSPULSE_SEED_DEMO_DATA: "true"

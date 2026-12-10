@@ -1,0 +1,5 @@
+region             = "us-east-1"
+environment        = "prod"
+instance_type      = "t3.micro"
+admin_cidrs        = ["203.0.113.25/32"] # your IP: curl -s https://checkip.amazonaws.com
+ssh_public_key     = "ssh-ed25519 AAAA... you@laptop"

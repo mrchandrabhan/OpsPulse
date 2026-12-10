@@ -1,0 +1,48 @@
+---
+- name: Check out application repository
+  ansible.builtin.git:
+    repo: "{{ repo_url }}"
+    dest: "{{ app_dir }}"
+    version: "{{ repo_version }}"
+    force: true
+
+- name: Render .env from Ansible Vault secrets
+  ansible.builtin.template:
+    src: env.j2
+    dest: "{{ app_dir }}/.env"
+    mode: "0600"
+  no_log: true
+
+- name: Pull and start the stack
+  community.docker.docker_compose_v2:
+    project_src: "{{ app_dir }}"
+    pull: missing
+    build: always
+    state: present
+    remove_orphans: true
+
+- name: Schedule nightly database backup
+  ansible.builtin.cron:
+    name: opspulse-backup
+    minute: "15"
+    hour: "2"
+    job: >-
+      COMPOSE_DIR={{ app_dir }} S3_BUCKET={{ backup_s3_bucket }}
+      {{ app_dir }}/scripts/backup_postgres.sh >> /var/log/opspulse-backup.log 2>&1
+
+- name: Rotate backup log
+  ansible.builtin.copy:
+    dest: /etc/logrotate.d/opspulse
+    mode: "0644"
+    content: |
+      /var/log/opspulse-backup.log {
+        weekly
+        rotate 8
+        compress
+        missingok
+        notifempty
+      }
+
+- name: Smoke test the deployment
+  ansible.builtin.command: "{{ app_dir }}/scripts/healthcheck.sh http://localhost 20"
+  changed_when: false

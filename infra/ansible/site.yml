@@ -1,0 +1,23 @@
+---
+- name: Configure and deploy OpsPulse
+  hosts: opspulse
+  become: true
+  gather_facts: false
+  pre_tasks:
+    - name: Wait for SSH (fresh servers take a minute to boot)
+      ansible.builtin.wait_for_connection:
+        timeout: 600
+
+    - name: Wait for cloud-init first-boot setup to finish
+      ansible.builtin.command: cloud-init status --wait
+      changed_when: false
+      failed_when: false
+
+    - name: Gather facts
+      ansible.builtin.setup:
+
+  roles:
+    - common      # packages, timezone, NTP, users, swap
+    - hardening   # SSH, firewall, fail2ban, auto security updates, sysctl
+    - docker      # Docker Engine + Compose plugin
+    - deploy      # app checkout, secrets, compose up, backups cron, smoke test

@@ -1,0 +1,11 @@
+---
+timezone: UTC
+app_dir: /opt/opspulse
+repo_url: "https://github.com/{{ github_user | default('yourname') }}/opspulse.git"
+repo_version: main
+admin_users:
+  - name: ops
+    groups: [sudo, docker]
+ssh_port: 22
+allowed_tcp_ports: [80, 443]
+backup_s3_bucket: ""          # set to s3://bucket-from-terraform to enable offsite backups

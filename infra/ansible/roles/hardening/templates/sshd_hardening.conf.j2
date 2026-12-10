@@ -1,0 +1,12 @@
+# Managed by Ansible - do not edit by hand
+Port {{ ssh_port }}
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PubkeyAuthentication yes
+MaxAuthTries 3
+LoginGraceTime 30
+X11Forwarding no
+AllowUsers {{ admin_users | map(attribute='name') | join(' ') }}
+ClientAliveInterval 300
+ClientAliveCountMax 2

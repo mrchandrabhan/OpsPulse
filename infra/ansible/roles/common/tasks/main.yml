@@ -1,0 +1,41 @@
+---
+- name: Update apt cache and upgrade packages
+  ansible.builtin.apt:
+    update_cache: true
+    upgrade: safe
+    cache_valid_time: 3600
+    lock_timeout: 600   # unattended-upgrades often holds the lock on first boot
+
+- name: Install baseline packages
+  ansible.builtin.apt:
+    name: [curl, git, htop, jq, unzip, chrony, logrotate, ca-certificates]
+    state: present
+
+- name: Install AWS CLI (used for offsite backups)
+  community.general.snap:
+    name: aws-cli
+    classic: true
+
+- name: Set timezone
+  community.general.timezone:
+    name: "{{ timezone }}"
+
+- name: Ensure chrony (NTP) is running
+  ansible.builtin.service:
+    name: chrony
+    state: started
+    enabled: true
+
+- name: Create a 2G swapfile (small instances need it)
+  ansible.builtin.command: >-
+    bash -c "fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile"
+  args:
+    creates: /swapfile
+
+- name: Persist swapfile in fstab
+  ansible.posix.mount:
+    src: /swapfile
+    path: none
+    fstype: swap
+    opts: sw
+    state: present
