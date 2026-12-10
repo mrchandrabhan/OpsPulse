@@ -12,11 +12,14 @@
 ![Kubernetes](https://img.shields.io/badge/k8s-ready-326CE5)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-**[Project site](https://mrchandrabhan.github.io/opspulse/)** · **[Architecture](docs/ARCHITECTURE.md)** · **[Runbooks](docs/runbooks/)**
+**[Live demo](https://opspulse-demo.onrender.com)** · **[API docs](https://opspulse-demo.onrender.com/docs)** · **[Project site](https://mrchandrabhan.github.io/opspulse/)** · **[Architecture](docs/ARCHITECTURE.md)** · **[Runbooks](docs/runbooks/)**
 
 <img src="docs/images/dashboard.png" alt="OpsPulse dashboard" width="900">
 
 </div>
+
+> **Live demo** runs on Render's free tier: the first visit after 15 idle minutes takes ~30–50 s to wake up.
+> The full production stack (Terraform + Ansible on AWS) deploys via the CD pipeline described below.
 
 ## What it does
 

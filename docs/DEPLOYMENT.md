@@ -9,7 +9,7 @@ Best for a link on your resume. Runs the app alone with SQLite (data resets on r
 1. Push this repo to GitHub.
 2. Go to <https://dashboard.render.com/blueprints> → **New Blueprint Instance** → pick the repo.
    Render reads `render.yaml` and builds the Dockerfile.
-3. When it's live, open `https://opspulse-demo-XXXX.onrender.com`. Put that URL in the README and on your resume.
+3. When it's live, open `https://opspulse-demo.onrender.com`. Put that URL in the README and on your resume.
 
 > The free tier sleeps after 15 min idle; the first visit takes ~30 s to wake up.
 

@@ -1,6 +1,5 @@
 # Using OpsPulse in your job search
 
-Replace `mrchandrabhan` and `YOUR-RENDER-URL` everywhere once the repo and live demo exist.
 **Only claim what you can explain in an interview:** read every file in this repo and run it yourself first.
 
 ---
@@ -10,7 +9,7 @@ Replace `mrchandrabhan` and `YOUR-RENDER-URL` everywhere once the repo and live 
 Pick the version that matches the job. Keep it 3–4 bullets.
 
 ### DevOps / Cloud Engineer version
-**OpsPulse: Infrastructure Monitoring & Asset Management Platform** | [github.com/mrchandrabhan/opspulse](https://github.com/mrchandrabhan/opspulse) · [Live demo](https://YOUR-RENDER-URL.onrender.com)
+**OpsPulse: Infrastructure Monitoring & Asset Management Platform** | [github.com/mrchandrabhan/opspulse](https://github.com/mrchandrabhan/opspulse) · [Live demo](https://opspulse-demo.onrender.com)
 *Python, Docker, Kubernetes, Terraform, Ansible, AWS, GitHub Actions, Prometheus, Grafana, PostgreSQL, Nginx*
 - Provisioned AWS infrastructure (VPC, EC2, IAM, S3, CloudWatch) with **Terraform** and automated server configuration and deployment with **Ansible** roles, so a hardened production server can be rebuilt from scratch with two commands.
 - Built a **GitHub Actions** CI/CD pipeline with 8 quality gates (tests, ShellCheck, terraform validate, ansible-lint, kubeconform, Trivy CVE scan) that, on every merge to main, runs Terraform and Ansible against AWS and verifies the live site with a smoke test, authenticating via **OIDC with no long-lived AWS keys**.
@@ -26,7 +25,7 @@ Pick the version that matches the job. Keep it 3–4 bullets.
 - Deployed monitoring and alerting for service uptime and host resources; authored incident-response, DR and onboarding/offboarding runbooks.
 
 ### Information Systems / IT Analyst version
-**OpsPulse: IT Asset Management & Service Monitoring System** | [Live demo](https://YOUR-RENDER-URL.onrender.com)
+**OpsPulse: IT Asset Management & Service Monitoring System** | [Live demo](https://opspulse-demo.onrender.com)
 *Python, SQL (PostgreSQL), REST APIs, PowerShell, Active Directory, Grafana, AWS*
 - Designed a relational CMDB-style asset inventory (servers, workstations, network devices) with a REST API and web dashboard tracking ownership, location and lifecycle status.
 - Automated service-availability monitoring with automatic incident tracking, reducing manual status checks and giving stakeholders a real-time health dashboard in Grafana.
