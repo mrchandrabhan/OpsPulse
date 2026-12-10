@@ -41,7 +41,7 @@ The server clones the repo, so it must be **public** (it's for your portfolio an
 3. *Upload a template file* → choose `infra/bootstrap/github-oidc-bootstrap.yaml` → Next.
 4. Stack name: `opspulse-bootstrap`. Parameters:
    - **GitHubOwner**: your GitHub username, exactly (case matters)
-   - **GitHubRepo**: `opspulse`
+   - **GitHubRepo**: `OpsPulse` (exactly as on GitHub; capitals matter)
    - **CreateOIDCProvider**: `true` (set `false` only if you get "provider already exists")
 5. Next → Next → tick **"I acknowledge that AWS CloudFormation might create IAM resources with custom names"** → Submit.
 6. When status is `CREATE_COMPLETE`, open the **Outputs** tab. Keep it open: you need `AwsRoleArn`, `TfStateBucket`, `AwsRegion`.

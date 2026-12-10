@@ -10,8 +10,8 @@ Parameters:
     AllowedPattern: "^[A-Za-z0-9-]+$"
   GitHubRepo:
     Type: String
-    Default: opspulse
-    Description: Repository name
+    Default: OpsPulse
+    Description: Repository name, exactly as on GitHub (case-sensitive)
   CreateOIDCProvider:
     Type: String
     Default: "true"
