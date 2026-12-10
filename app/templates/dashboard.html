@@ -2,65 +2,252 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="refresh" content="30">
 <title>OpsPulse · Dashboard</title>
 <style>
-  :root { --bg:#0f1419; --panel:#171e26; --line:#26313d; --text:#e6edf3; --muted:#8b98a5; --up:#3fb950; --down:#f85149; --warn:#d29922; --accent:#58a6ff; }
-  * { box-sizing:border-box; }
+  :root { --bg:#0f1419; --panel:#171e26; --panel2:#1d2630; --line:#26313d; --text:#e6edf3; --muted:#8b98a5; --up:#3fb950; --down:#f85149; --warn:#d29922; --accent:#58a6ff; }
+  * { box-sizing:border-box; min-width:0; }
   body { margin:0; font:14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--text); }
-  header { display:flex; justify-content:space-between; align-items:center; padding:16px 28px; border-bottom:1px solid var(--line); }
+  header { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; padding:14px 28px; border-bottom:1px solid var(--line); }
   header h1 { font-size:18px; margin:0; } header h1 span { color:var(--accent); }
-  header nav a { color:var(--muted); margin-left:18px; text-decoration:none; } header nav a:hover { color:var(--text); }
+  header nav { display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  header nav a { color:var(--muted); text-decoration:none; } header nav a:hover { color:var(--text); }
+  .banner { background:rgba(88,166,255,.1); border-bottom:1px solid rgba(88,166,255,.3); color:#b6d7ff; padding:8px 28px; font-size:13px; }
   main { max-width:1200px; margin:0 auto; padding:24px 28px; }
-  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; margin-bottom:24px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:14px; margin-bottom:24px; }
   .kpi { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:16px; }
-  .kpi .label { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.05em; }
+  .kpi .label { color:var(--muted); font-size:12px; }
   .kpi .value { font-size:28px; font-weight:600; font-variant-numeric:tabular-nums; }
-  section { background:var(--panel); border:1px solid var(--line); border-radius:8px; margin-bottom:20px; overflow-x:auto; }
-  section h2 { font-size:14px; margin:0; padding:12px 16px; border-bottom:1px solid var(--line); }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:8px; margin-bottom:20px; }
+  .sec-head { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 16px; border-bottom:1px solid var(--line); }
+  .sec-head h2 { font-size:14px; margin:0; }
+  .tools { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .scroll { overflow-x:auto; }
   table { width:100%; border-collapse:collapse; }
-  th, td { text-align:left; padding:9px 16px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  th, td { text-align:left; padding:8px 16px; border-bottom:1px solid var(--line); white-space:nowrap; }
   th { color:var(--muted); font-weight:500; font-size:12px; }
   tr:last-child td { border-bottom:none; }
   td.num { font-variant-numeric:tabular-nums; text-align:right; }
+  td.url { max-width:280px; overflow:hidden; text-overflow:ellipsis; color:var(--muted); }
   .pill { padding:2px 8px; border-radius:999px; font-size:12px; font-weight:600; }
-  .up { color:var(--up); background:rgba(63,185,80,.12); } .down { color:var(--down); background:rgba(248,81,73,.12); }
-  .unknown, .maintenance { color:var(--warn); background:rgba(210,153,34,.12); } .active { color:var(--up); background:rgba(63,185,80,.12); } .retired { color:var(--muted); }
+  .up, .active, .resolved { color:var(--up); background:rgba(63,185,80,.12); }
+  .down, .open { color:var(--down); background:rgba(248,81,73,.12); }
+  .unknown, .maintenance, .acked { color:var(--warn); background:rgba(210,153,34,.12); }
+  .retired { color:var(--muted); background:rgba(139,152,165,.12); }
+  button, select, input { font:inherit; color:var(--text); background:var(--panel2); border:1px solid var(--line); border-radius:6px; }
+  button { padding:5px 12px; cursor:pointer; min-height:32px; }
+  button:hover { border-color:var(--accent); }
+  button:disabled { opacity:.5; cursor:wait; }
+  button.primary { background:#1f6feb; border-color:#1f6feb; color:#fff; }
+  button.icon { padding:3px 9px; color:var(--muted); }
+  button.icon:hover { color:var(--down); border-color:var(--down); }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+  input, select { padding:5px 9px; min-height:32px; }
+  input::placeholder { color:#5c6a77; }
+  form.inline { display:none; gap:8px; flex-wrap:wrap; padding:12px 16px; border-bottom:1px solid var(--line); background:var(--panel2); }
+  form.inline.show { display:flex; }
+  form.inline input { flex:1 1 160px; }
+  .spark { display:block; }
+  .empty { color:var(--muted); padding:14px 16px; }
+  #toast { position:fixed; right:20px; bottom:20px; max-width:360px; padding:10px 14px; border-radius:8px; background:#2d1214; border:1px solid var(--down); color:#ffd7d5; display:none; }
+  #toast.ok { background:#0f2a18; border-color:var(--up); color:#c8f2d2; }
   footer { color:var(--muted); text-align:center; padding:20px; font-size:12px; }
+  @media (max-width:600px) { header, main, .banner { padding-left:16px; padding-right:16px; } th, td { padding:7px 10px; } }
 </style>
 </head>
 <body>
 <header>
   <h1>Ops<span>Pulse</span></h1>
-  <nav><a href="/docs">API Docs</a><a href="/metrics">Metrics</a><a href="/healthz">Health</a></nav>
+  <nav>
+    <button id="run-all" class="primary" type="button">Run all checks</button>
+    <a href="/docs">API docs</a><a href="/metrics">Metrics</a><a href="/healthz">Health</a>
+  </nav>
 </header>
+{% if demo %}<div class="banner">Live demo: you can add, edit and delete anything. Data resets when the demo server restarts. Monitoring targets must be public addresses.</div>{% endif %}
 <main>
   <div class="kpis">
-    <div class="kpi"><div class="label">Assets</div><div class="value">{{ assets|length }}</div></div>
-    <div class="kpi"><div class="label">Services up</div><div class="value">{{ up }} / {{ services|length }}</div></div>
-    <div class="kpi"><div class="label">Open incidents</div><div class="value">{{ open_incidents }}</div></div>
+    <div class="kpi"><div class="label">Assets</div><div class="value" id="k-assets">–</div></div>
+    <div class="kpi"><div class="label">Services up</div><div class="value" id="k-up">–</div></div>
+    <div class="kpi"><div class="label">Open incidents</div><div class="value" id="k-inc">–</div></div>
     <div class="kpi"><div class="label">Environment</div><div class="value" style="font-size:20px">{{ env }}</div></div>
   </div>
 
-  <section><h2>Service health</h2>
-    <table><thead><tr><th>Service</th><th>URL</th><th>Status</th><th style="text-align:right">Latency (ms)</th><th>Last checked (UTC)</th></tr></thead><tbody>
-    {% for s in services %}<tr><td>{{ s.name }}</td><td>{{ s.url }}</td><td><span class="pill {{ s.last_status }}">{{ s.last_status|upper }}</span></td>
-      <td class="num">{{ s.last_latency_ms if s.last_latency_ms is not none else "—" }}</td><td>{{ s.last_checked.strftime('%Y-%m-%d %H:%M:%S') if s.last_checked else "pending" }}</td></tr>{% endfor %}
-    </tbody></table></section>
+  <section>
+    <div class="sec-head"><h2>Service health</h2><div class="tools"><button type="button" data-toggle="svc-form">+ Monitor a URL</button></div></div>
+    <form class="inline" id="svc-form" autocomplete="off">
+      <input id="svc-name" placeholder="Name, e.g. Company website" required maxlength="100">
+      <input id="svc-url" placeholder="https://example.org" required type="url">
+      <button class="primary" type="submit">Add &amp; check</button>
+    </form>
+    <div class="scroll"><table>
+      <thead><tr><th>Service</th><th>URL</th><th>Status</th><th style="text-align:right">Uptime 24h</th><th style="text-align:right">Latency</th><th>Recent checks</th><th>Last checked</th><th></th></tr></thead>
+      <tbody id="svc-body"><tr><td colspan="8" class="empty">Loading…</td></tr></tbody>
+    </table></div>
+  </section>
 
-  <section><h2>Recent incidents</h2>
-    <table><thead><tr><th>#</th><th>Title</th><th>Service</th><th>Opened (UTC)</th><th>State</th></tr></thead><tbody>
-    {% for i in incidents %}<tr><td>{{ i.id }}</td><td>{{ i.title }}</td><td>{{ names.get(i.service_id, "?") }}</td><td>{{ i.opened_at.strftime('%Y-%m-%d %H:%M') }}</td>
-      <td>{% if i.resolved_at %}<span class="pill up">RESOLVED</span>{% else %}<span class="pill down">OPEN</span>{% endif %}</td></tr>
-    {% else %}<tr><td colspan="5" style="color:var(--muted)">No incidents. All quiet.</td></tr>{% endfor %}
-    </tbody></table></section>
+  <section>
+    <div class="sec-head"><h2>Incidents</h2><div class="tools"><label><input type="checkbox" id="inc-open"> Open only</label></div></div>
+    <div class="scroll"><table>
+      <thead><tr><th>#</th><th>Title</th><th>Opened (UTC)</th><th>Duration</th><th>State</th><th></th></tr></thead>
+      <tbody id="inc-body"></tbody>
+    </table></div>
+  </section>
 
-  <section><h2>Asset inventory</h2>
-    <table><thead><tr><th>Hostname</th><th>Type</th><th>OS</th><th>IP</th><th>Owner</th><th>Location</th><th>Status</th></tr></thead><tbody>
-    {% for a in assets %}<tr><td>{{ a.hostname }}</td><td>{{ a.asset_type }}</td><td>{{ a.os }}</td><td>{{ a.ip_address }}</td><td>{{ a.owner }}</td><td>{{ a.location }}</td>
-      <td><span class="pill {{ a.status }}">{{ a.status }}</span></td></tr>{% endfor %}
-    </tbody></table></section>
+  <section>
+    <div class="sec-head"><h2>Asset inventory</h2>
+      <div class="tools">
+        <input id="a-search" placeholder="Search host, owner, OS" type="search">
+        <select id="a-type"><option value="">All types</option><option>server</option><option>workstation</option><option>network</option><option>vm</option></select>
+        <button type="button" data-toggle="asset-form">+ Add asset</button>
+      </div>
+    </div>
+    <form class="inline" id="asset-form" autocomplete="off">
+      <input id="f-host" placeholder="Hostname, e.g. web-03.corp.local" required pattern="[A-Za-z0-9.\-]+">
+      <select id="f-type"><option>server</option><option>workstation</option><option>network</option><option>vm</option></select>
+      <input id="f-os" placeholder="OS">
+      <input id="f-ip" placeholder="IP address">
+      <input id="f-owner" placeholder="Owner">
+      <input id="f-loc" placeholder="Location">
+      <button class="primary" type="submit">Save asset</button>
+    </form>
+    <div class="scroll"><table>
+      <thead><tr><th>Hostname</th><th>Type</th><th>OS</th><th>IP</th><th>Owner</th><th>Location</th><th>Status</th><th></th></tr></thead>
+      <tbody id="a-body"></tbody>
+    </table></div>
+  </section>
 </main>
-<footer>OpsPulse v{{ version }} · auto-refreshes every 30s</footer>
+<footer>OpsPulse v{{ version }} · refreshes every 15 s</footer>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtTime = (t) => t ? new Date(t).toISOString().slice(0, 19).replace("T", " ") : "pending";
+let toastTimer;
+function toast(msg, ok = false) {
+  const t = $("toast"); t.textContent = msg; t.className = ok ? "ok" : ""; t.style.display = "block";
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.style.display = "none"), 4000);
+}
+async function api(path, opts = {}) {
+  const res = await fetch(path, { headers: { "Content-Type": "application/json" }, ...opts });
+  if (!res.ok) {
+    let msg = `${res.status} ${res.statusText}`;
+    try { const d = (await res.json()).detail; msg = Array.isArray(d) ? d.map((e) => e.msg).join("; ") : d || msg; } catch {}
+    throw new Error(msg);
+  }
+  return res.status === 204 ? null : res.json();
+}
+function duration(from, to) {
+  const s = Math.max(0, ((to ? new Date(to) : new Date()) - new Date(from)) / 1000);
+  if (s < 60) return `${Math.round(s)}s`;
+  if (s < 3600) return `${Math.round(s / 60)}m`;
+  if (s < 86400) return `${(s / 3600).toFixed(1)}h`;
+  return `${(s / 86400).toFixed(1)}d`;
+}
+function spark(history) {
+  if (!history.length) return '<span style="color:var(--muted)">–</span>';
+  const W = 120, H = 24, n = history.length, bw = W / Math.max(n, 20);
+  const max = Math.max(...history.map((h) => h.latency_ms || 0), 1);
+  const bars = history.map((h, i) => {
+    const x = (i * bw).toFixed(1);
+    if (!h.ok) return `<rect x="${x}" y="0" width="${(bw - 1).toFixed(1)}" height="${H}" fill="var(--down)" opacity=".75"><title>down ${esc(fmtTime(h.checked_at))}</title></rect>`;
+    const bh = Math.max(3, ((h.latency_ms || 0) / max) * H);
+    return `<rect x="${x}" y="${(H - bh).toFixed(1)}" width="${(bw - 1).toFixed(1)}" height="${bh.toFixed(1)}" fill="var(--up)"><title>${esc(h.latency_ms)} ms ${esc(fmtTime(h.checked_at))}</title></rect>`;
+  }).join("");
+  return `<svg class="spark" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="recent checks">${bars}</svg>`;
+}
+
+async function loadSummary() {
+  const s = await api("/api/summary");
+  $("k-assets").textContent = s.assets;
+  $("k-up").textContent = `${s.services_up} / ${s.services}`;
+  $("k-inc").textContent = s.open_incidents;
+}
+async function loadServices() {
+  const rows = await api("/api/services");
+  $("svc-body").innerHTML = rows.length ? rows.map((s) => `<tr>
+    <td>${esc(s.name)}</td><td class="url" title="${esc(s.url)}">${esc(s.url)}</td>
+    <td><span class="pill ${esc(s.last_status)}">${esc(s.last_status.toUpperCase())}</span></td>
+    <td class="num">${s.uptime_24h == null ? "–" : esc(s.uptime_24h.toFixed(1)) + "%"}</td>
+    <td class="num">${s.last_latency_ms == null ? "–" : esc(Math.round(s.last_latency_ms)) + " ms"}</td>
+    <td>${spark(s.history)}</td><td>${esc(fmtTime(s.last_checked))}</td>
+    <td><button type="button" data-check="${s.id}">Check now</button> <button type="button" class="icon" data-del-svc="${s.id}" data-name="${esc(s.name)}" title="Stop monitoring">✕</button></td>
+  </tr>`).join("") : '<tr><td colspan="8" class="empty">No services yet. Add one above.</td></tr>';
+}
+async function loadIncidents() {
+  const rows = await api("/api/incidents" + ($("inc-open").checked ? "?open_only=true" : ""));
+  $("inc-body").innerHTML = rows.length ? rows.map((i) => {
+    const state = i.resolved_at ? "resolved" : i.acknowledged_at ? "acked" : "open";
+    const label = { resolved: "RESOLVED", acked: "ACKNOWLEDGED", open: "OPEN" }[state];
+    return `<tr><td>${esc(i.id)}</td><td>${esc(i.title)}</td><td>${esc(fmtTime(i.opened_at))}</td>
+      <td>${esc(duration(i.opened_at, i.resolved_at))}</td><td><span class="pill ${state}">${label}</span></td>
+      <td>${state === "open" ? `<button type="button" data-ack="${i.id}">Acknowledge</button>` : ""}</td></tr>`;
+  }).join("") : '<tr><td colspan="6" class="empty">No incidents. All quiet.</td></tr>';
+}
+async function loadAssets() {
+  const p = new URLSearchParams();
+  if ($("a-search").value.trim()) p.set("q", $("a-search").value.trim());
+  if ($("a-type").value) p.set("asset_type", $("a-type").value);
+  const rows = await api("/api/assets?" + p);
+  $("a-body").innerHTML = rows.length ? rows.map((a) => `<tr>
+    <td>${esc(a.hostname)}</td><td>${esc(a.asset_type)}</td><td>${esc(a.os)}</td><td>${esc(a.ip_address)}</td>
+    <td>${esc(a.owner)}</td><td>${esc(a.location)}</td>
+    <td><select data-status="${a.id}" class="pill ${esc(a.status)}" aria-label="Status of ${esc(a.hostname)}">
+      ${["active", "maintenance", "retired"].map((s) => `<option${s === a.status ? " selected" : ""}>${s}</option>`).join("")}
+    </select></td>
+    <td><button type="button" class="icon" data-del-asset="${a.id}" data-name="${esc(a.hostname)}" title="Delete asset">✕</button></td>
+  </tr>`).join("") : '<tr><td colspan="8" class="empty">No assets match.</td></tr>';
+}
+async function refresh() {
+  try { await Promise.all([loadSummary(), loadServices(), loadIncidents(), loadAssets()]); }
+  catch (e) { toast("Refresh failed: " + e.message); }
+}
+
+async function withBusy(btn, fn) {
+  if (btn) btn.disabled = true;
+  try { await fn(); } catch (e) { toast(e.message); } finally { if (btn) btn.disabled = false; }
+}
+
+document.addEventListener("click", (ev) => {
+  const b = ev.target.closest("button"); if (!b) return;
+  if (b.dataset.toggle) { const f = $(b.dataset.toggle); f.classList.toggle("show"); if (f.classList.contains("show")) f.querySelector("input").focus(); }
+  else if (b.id === "run-all") withBusy(b, async () => { await api("/api/checks/run", { method: "POST" }); await refresh(); toast("All services checked", true); });
+  else if (b.dataset.check) withBusy(b, async () => { await api(`/api/services/${b.dataset.check}/check`, { method: "POST" }); await refresh(); });
+  else if (b.dataset.ack) withBusy(b, async () => { await api(`/api/incidents/${b.dataset.ack}/ack`, { method: "POST" }); await refresh(); toast("Incident acknowledged", true); });
+  else if (b.dataset.delSvc) withBusy(b, async () => { await api(`/api/services/${b.dataset.delSvc}`, { method: "DELETE" }); await refresh(); toast(`Stopped monitoring ${b.dataset.name}`, true); });
+  else if (b.dataset.delAsset) withBusy(b, async () => { await api(`/api/assets/${b.dataset.delAsset}`, { method: "DELETE" }); await refresh(); toast(`Deleted ${b.dataset.name}`, true); });
+});
+document.addEventListener("change", (ev) => {
+  const s = ev.target;
+  if (s.dataset.status) withBusy(null, async () => { await api(`/api/assets/${s.dataset.status}/status`, { method: "PATCH", body: JSON.stringify({ status: s.value }) }); await refresh(); });
+  else if (s.id === "a-type" || s.id === "inc-open") refresh();
+});
+let searchTimer;
+$("a-search").addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(loadAssets, 250); });
+
+$("svc-form").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  const btn = ev.submitter;
+  withBusy(btn, async () => {
+    const s = await api("/api/services", { method: "POST", body: JSON.stringify({ name: $("svc-name").value.trim(), url: $("svc-url").value.trim() }) });
+    ev.target.reset(); ev.target.classList.remove("show"); await refresh(); toast(`Now monitoring ${s.name}: ${s.last_status.toUpperCase()}`, s.last_status === "up");
+  });
+});
+$("asset-form").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  const btn = ev.submitter;
+  withBusy(btn, async () => {
+    const body = { hostname: $("f-host").value.trim(), asset_type: $("f-type").value, os: $("f-os").value.trim(),
+                   ip_address: $("f-ip").value.trim(), owner: $("f-owner").value.trim(), location: $("f-loc").value.trim() };
+    await api("/api/assets", { method: "POST", body: JSON.stringify(body) });
+    ev.target.reset(); ev.target.classList.remove("show"); await refresh(); toast(`Added ${body.hostname}`, true);
+  });
+});
+
+refresh();
+// Pause polling while someone is typing in a form so their input is never disturbed.
+setInterval(() => { if (!document.querySelector("form.inline.show")) refresh(); }, 15000);
+}
+</script>
 </body>
 </html>

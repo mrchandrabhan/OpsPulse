@@ -17,7 +17,7 @@ def test_metrics_exposed(client):
 def test_dashboard_renders(client):
     r = client.get("/")
     assert r.status_code == 200
-    assert "Asset inventory" in r.text
+    assert "Asset inventory" in r.text and "/api/services" in r.text
 
 
 def test_seeded_assets(client):
@@ -74,3 +74,61 @@ def test_incident_lifecycle(client, auth):
         incident = db.query(Incident).filter_by(service_id=svc_id).one()
         assert incident.resolved_at is not None
     assert client.get("/api/services").json()
+
+
+def test_summary(client):
+    s = client.get("/api/summary").json()
+    assert s["assets"] >= 5 and s["services"] >= 1 and s["demo_mode"] is False
+
+
+def test_asset_search_and_status_patch(client, auth):
+    hits = client.get("/api/assets", params={"q": "windows"}).json()
+    assert hits and all("windows" in a["os"].lower() for a in hits)
+    asset_id = hits[0]["id"]
+    assert client.patch(f"/api/assets/{asset_id}/status", json={"status": "retired"}).status_code == 401
+    r = client.patch(f"/api/assets/{asset_id}/status", json={"status": "retired"}, headers=auth)
+    assert r.json()["status"] == "retired"
+
+
+def test_check_now_records_history_and_incident(client, auth):
+    svc = client.post("/api/services", json={"name": "Closed port", "url": "http://127.0.0.1:9/"}, headers=auth).json()
+    stats = client.post(f"/api/services/{svc['id']}/check").json()
+    assert stats["last_status"] == "down"
+    assert stats["uptime_24h"] == 0.0
+    assert len(stats["history"]) >= 2  # one on create, one on check
+    assert len(client.get(f"/api/services/{svc['id']}/history").json()) == len(stats["history"])
+
+    incident = next(i for i in client.get("/api/incidents").json() if i["service_id"] == svc["id"])
+    acked = client.post(f"/api/incidents/{incident['id']}/ack", headers=auth).json()
+    assert acked["acknowledged_at"] is not None and acked["resolved_at"] is None
+
+    assert client.delete(f"/api/services/{svc['id']}", headers=auth).status_code == 204
+    assert all(i["service_id"] != svc["id"] for i in client.get("/api/incidents").json())
+
+
+def test_run_all_checks(client):
+    rows = client.post("/api/checks/run").json()
+    assert rows and all(r["last_status"] in {"up", "down"} for r in rows)
+
+
+def test_demo_mode_allows_writes_but_blocks_ssrf(client, monkeypatch):
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "demo_mode", True)
+    assert client.post("/api/assets", json={"hostname": "demo-01", "asset_type": "vm"}).status_code == 201
+    for url in ("http://127.0.0.1:8000/", "http://169.254.169.254/latest/meta-data/", "http://10.0.0.5/"):
+        r = client.post("/api/services", json={"name": url, "url": url})
+        assert r.status_code == 422, url
+        assert "non-public" in r.json()["detail"]
+
+    monkeypatch.setattr(settings, "demo_max_assets", 1)
+    assert client.post("/api/assets", json={"hostname": "demo-02", "asset_type": "vm"}).status_code == 429
+
+
+def test_public_address_check():
+    from app.security import is_public_address
+
+    assert is_public_address("1.1.1.1")
+    assert not any(
+        map(is_public_address, ["127.0.0.1", "10.1.2.3", "192.168.1.1", "169.254.169.254", "::1", "fd00::1"])
+    )

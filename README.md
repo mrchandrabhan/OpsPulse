@@ -25,7 +25,8 @@
 
 OpsPulse tracks an organisation's IT assets (servers, workstations, network gear, VMs), continuously
 health-checks the services running on them, **opens incidents automatically when something goes down**
-and resolves them on recovery. Everything is exported as Prometheus metrics, graphed in Grafana and alerted on
+and resolves them on recovery. The dashboard is fully interactive: add URLs to monitor, run checks on demand,
+acknowledge incidents, see 24 h uptime and latency history, and search or edit the inventory. Everything is exported as Prometheus metrics, graphed in Grafana and alerted on
 through Alertmanager.
 
 The app is the small part. The point of the project is everything around it: **provisioning, hardening,
@@ -93,10 +94,19 @@ Other options (free Render demo, Kubernetes): **[docs/DEPLOYMENT.md](docs/DEPLOY
 |---|---|---|---|
 | GET | `/healthz` · `/readyz` | – | Liveness / readiness (DB) probes |
 | GET | `/metrics` | – | Prometheus metrics (blocked at Nginx) |
-| GET | `/api/assets?asset_type=server` | – | List inventory |
-| POST/PUT/DELETE | `/api/assets[/{id}]` | `X-API-Key` | Manage inventory |
-| GET/POST | `/api/services` | POST needs key | Monitored endpoints |
+| GET | `/api/summary` | – | KPI counts for dashboards |
+| GET | `/api/assets?q=&asset_type=` | – | Search / filter inventory |
+| POST · PUT · DELETE | `/api/assets[/{id}]` | key | Manage inventory |
+| PATCH | `/api/assets/{id}/status` | key | Set active / maintenance / retired |
+| GET · POST · DELETE | `/api/services[/{id}]` | POST/DELETE need key | Monitored endpoints with 24 h uptime and latency history |
+| POST | `/api/services/{id}/check` · `/api/checks/run` | – | Run health checks on demand |
+| GET | `/api/services/{id}/history` | – | Raw check results |
 | GET | `/api/incidents?open_only=true` | – | Incident history |
+| POST | `/api/incidents/{id}/ack` | key | Acknowledge (on-call takes ownership) |
+
+**Demo mode** (`OPSPULSE_DEMO_MODE=true`, used for the public live demo) lets visitors write without a key, caps
+the number of assets/services, and **blocks SSRF**: monitoring URLs that resolve to private, loopback or
+link-local addresses (such as the cloud metadata endpoint `169.254.169.254`) are rejected.
 
 ```bash
 curl -X POST localhost:8000/api/assets -H "X-API-Key: change-me" -H 'Content-Type: application/json' \

@@ -45,4 +45,31 @@ class IncidentOut(BaseModel):
     severity: str
     detail: str
     opened_at: datetime
+    acknowledged_at: datetime | None
     resolved_at: datetime | None
+
+
+class AssetStatusIn(BaseModel):
+    status: Literal["active", "maintenance", "retired"]
+
+
+class CheckOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    checked_at: datetime
+    ok: bool
+    latency_ms: float | None
+
+
+class ServiceStats(ServiceOut):
+    uptime_24h: float | None
+    history: list[CheckOut]
+
+
+class Summary(BaseModel):
+    assets: int
+    services: int
+    services_up: int
+    open_incidents: int
+    environment: str
+    demo_mode: bool
+    version: str

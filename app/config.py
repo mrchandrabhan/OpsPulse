@@ -14,6 +14,11 @@ class Settings(BaseSettings):
     check_timeout_seconds: float = 5.0
     enable_monitor: bool = True
     seed_demo_data: bool = True
+    # Public demo: writes allowed without an API key, with caps and SSRF protection.
+    demo_mode: bool = False
+    demo_max_assets: int = 50
+    demo_max_services: int = 12
+    history_per_service: int = 500
 
 
 settings = Settings()

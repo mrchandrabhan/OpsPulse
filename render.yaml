@@ -10,5 +10,7 @@ services:
         value: live-demo
       - key: OPSPULSE_API_KEY
         generateValue: true
+      - key: OPSPULSE_DEMO_MODE        # visitors can add/edit/delete (capped, SSRF-protected)
+        value: "true"
       - key: OPSPULSE_DATABASE_URL
         value: sqlite:////tmp/opspulse.db
